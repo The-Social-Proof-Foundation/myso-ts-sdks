@@ -188,12 +188,11 @@ export class DiscreteLogTable {
 			throw new InvalidArgumentError(`numBits must be <= 32 (got ${numBits})`);
 		}
 
-		if (typeof Worker === 'undefined') {
+		if (typeof Worker === 'undefined' || options?.workerUrl === undefined) {
 			return DiscreteLogTable.create(numBits);
 		}
 
-		const workerUrl =
-			options?.workerUrl ?? new URL('../workers/compute_table_entries.worker.js', import.meta.url);
+		const workerUrl = options.workerUrl;
 
 		const entries = await new Promise<Uint32Array>((resolve, reject) => {
 			const worker = new Worker(workerUrl, { type: 'module' });
