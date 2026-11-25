@@ -31,7 +31,7 @@ export const History = new MoveStruct({
 		epoch_created: bcs.u64(),
 		volumes: Volumes,
 		historic_volumes: table.Table,
-		balance_to_burn: bcs.u64(),
+		unrebated_fees: balances.Balances,
 	},
 });
 export const EpochData = new MoveStruct({

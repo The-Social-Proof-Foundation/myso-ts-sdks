@@ -162,6 +162,8 @@ export interface SwapParams {
 	amount: number;
 	mysoAmount: number;
 	minOut: number;
+	/** Required. Never inferred from the MYSO coin balance. */
+	payWithMySo: boolean;
 	mysoCoin?: TransactionObjectArgument;
 	baseCoin?: TransactionObjectArgument;
 	quoteCoin?: TransactionObjectArgument;
@@ -175,6 +177,8 @@ export interface SwapWithManagerParams {
 	withdrawCap: string;
 	amount: number;
 	minOut: number;
+	/** Required. Never inferred from a MYSO balance. */
+	payWithMySo: boolean;
 	baseCoin?: TransactionObjectArgument;
 	quoteCoin?: TransactionObjectArgument;
 }

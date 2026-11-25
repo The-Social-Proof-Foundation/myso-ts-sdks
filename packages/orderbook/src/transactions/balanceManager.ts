@@ -278,39 +278,6 @@ export class BalanceManagerContract {
 			});
 		};
 
-	/**
-	 * @description Set the referral for the BalanceManager for a specific pool
-	 * @param {string} managerKey The name of the BalanceManager
-	 * @param {string} referral The referral (OrderbookPoolReferral) to set the BalanceManager to
-	 * @param {TransactionArgument} tradeCap The tradeCap for permission checking
-	 * @returns A function that takes a Transaction object
-	 */
-	setBalanceManagerReferral =
-		(managerKey: string, referral: string, tradeCap: TransactionArgument) => (tx: Transaction) => {
-			const managerId = this.#config.getBalanceManager(managerKey).address;
-			tx.moveCall({
-				target: `${this.#config.ORDERBOOK_PACKAGE_ID}::balance_manager::set_balance_manager_referral`,
-				arguments: [tx.object(managerId), tx.object(referral), tradeCap],
-			});
-		};
-
-	/**
-	 * @description Unset the referral for the BalanceManager for a specific pool
-	 * @param {string} managerKey The name of the BalanceManager
-	 * @param {string} poolKey The key of the pool to unset the referral for
-	 * @param {TransactionArgument} tradeCap The tradeCap for permission checking
-	 * @returns A function that takes a Transaction object
-	 */
-	unsetBalanceManagerReferral =
-		(managerKey: string, poolKey: string, tradeCap: TransactionArgument) => (tx: Transaction) => {
-			const managerId = this.#config.getBalanceManager(managerKey).address;
-			const poolId = this.#config.getPool(poolKey).address;
-			tx.moveCall({
-				target: `${this.#config.ORDERBOOK_PACKAGE_ID}::balance_manager::unset_balance_manager_referral`,
-				arguments: [tx.object(managerId), tx.pure.id(poolId), tradeCap],
-			});
-		};
-
 	registerBalanceManager = (managerKey: string) => (tx: Transaction) => {
 		const managerId = this.#config.getBalanceManager(managerKey).address;
 		tx.moveCall({
@@ -342,45 +309,6 @@ export class BalanceManagerContract {
 		tx.moveCall({
 			target: `${this.#config.ORDERBOOK_PACKAGE_ID}::balance_manager::id`,
 			arguments: [tx.object(managerId)],
-		});
-	};
-
-	/**
-	 * @description Get the owner of the referral (OrderbookPoolReferral)
-	 * @param {string} referralId The ID of the referral to get the owner of
-	 * @returns A function that takes a Transaction object
-	 */
-	balanceManagerReferralOwner = (referralId: string) => (tx: Transaction) => {
-		return tx.moveCall({
-			target: `${this.#config.ORDERBOOK_PACKAGE_ID}::balance_manager::balance_manager_referral_owner`,
-			arguments: [tx.object(referralId)],
-		});
-	};
-
-	/**
-	 * @description Get the pool ID associated with a referral (OrderbookPoolReferral)
-	 * @param {string} referralId The ID of the referral to get the pool ID of
-	 * @returns A function that takes a Transaction object
-	 */
-	balanceManagerReferralPoolId = (referralId: string) => (tx: Transaction) => {
-		return tx.moveCall({
-			target: `${this.#config.ORDERBOOK_PACKAGE_ID}::balance_manager::balance_manager_referral_pool_id`,
-			arguments: [tx.object(referralId)],
-		});
-	};
-
-	/**
-	 * @description Get the referral ID from the balance manager for a specific pool
-	 * @param {string} managerKey The name of the BalanceManager
-	 * @param {string} poolKey Key of the pool to get the referral for
-	 * @returns A function that takes a Transaction object
-	 */
-	getBalanceManagerReferralId = (managerKey: string, poolKey: string) => (tx: Transaction) => {
-		const managerId = this.#config.getBalanceManager(managerKey).address;
-		const poolId = this.#config.getPool(poolKey).address;
-		return tx.moveCall({
-			target: `${this.#config.ORDERBOOK_PACKAGE_ID}::balance_manager::get_balance_manager_referral_id`,
-			arguments: [tx.object(managerId), tx.pure.id(poolId)],
 		});
 	};
 

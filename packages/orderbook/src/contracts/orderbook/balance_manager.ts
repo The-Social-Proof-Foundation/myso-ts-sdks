@@ -55,10 +55,6 @@ export const BalanceKey = new MoveStruct({
 		dummy_field: bcs.bool(),
 	},
 });
-export const ReferralKey = new MoveTuple({
-	name: `${$moduleName}::ReferralKey`,
-	fields: [bcs.Address],
-});
 export const TradeCap = new MoveStruct({
 	name: `${$moduleName}::TradeCap`,
 	fields: {
@@ -77,35 +73,6 @@ export const WithdrawCap = new MoveStruct({
 	name: `${$moduleName}::WithdrawCap`,
 	fields: {
 		id: bcs.Address,
-		balance_manager_id: bcs.Address,
-	},
-});
-export const OrderbookReferral = new MoveStruct({
-	name: `${$moduleName}::OrderbookReferral`,
-	fields: {
-		id: bcs.Address,
-		owner: bcs.Address,
-	},
-});
-export const OrderbookPoolReferral = new MoveStruct({
-	name: `${$moduleName}::OrderbookPoolReferral`,
-	fields: {
-		id: bcs.Address,
-		owner: bcs.Address,
-		pool_id: bcs.Address,
-	},
-});
-export const OrderbookReferralCreatedEvent = new MoveStruct({
-	name: `${$moduleName}::OrderbookReferralCreatedEvent`,
-	fields: {
-		referral_id: bcs.Address,
-		owner: bcs.Address,
-	},
-});
-export const OrderbookReferralSetEvent = new MoveStruct({
-	name: `${$moduleName}::OrderbookReferralSetEvent`,
-	fields: {
-		referral_id: bcs.Address,
 		balance_manager_id: bcs.Address,
 	},
 });
@@ -209,111 +176,6 @@ export function newWithCustomOwnerCaps(options: NewWithCustomOwnerCapsOptions) {
 			function: 'new_with_custom_owner_caps',
 			arguments: normalizeMoveArguments(options.arguments, argumentsTypes, parameterNames),
 			typeArguments: options.typeArguments,
-		});
-}
-export interface SetReferralArguments {
-	BalanceManager: RawTransactionArgument<string>;
-	Referral: RawTransactionArgument<string>;
-	TradeCap: RawTransactionArgument<string>;
-}
-export interface SetReferralOptions {
-	package?: string;
-	arguments:
-		| SetReferralArguments
-		| [
-				BalanceManager: RawTransactionArgument<string>,
-				Referral: RawTransactionArgument<string>,
-				TradeCap: RawTransactionArgument<string>,
-		  ];
-}
-export function setReferral(options: SetReferralOptions) {
-	const packageAddress = options.package ?? '@orderbook/core';
-	const argumentsTypes = [null, null, null] satisfies (string | null)[];
-	const parameterNames = ['BalanceManager', 'Referral', 'TradeCap'];
-	return (tx: Transaction) =>
-		tx.moveCall({
-			package: packageAddress,
-			module: 'balance_manager',
-			function: 'set_referral',
-			arguments: normalizeMoveArguments(options.arguments, argumentsTypes, parameterNames),
-		});
-}
-export interface SetBalanceManagerReferralArguments {
-	balanceManager: RawTransactionArgument<string>;
-	referral: RawTransactionArgument<string>;
-	tradeCap: RawTransactionArgument<string>;
-}
-export interface SetBalanceManagerReferralOptions {
-	package?: string;
-	arguments:
-		| SetBalanceManagerReferralArguments
-		| [
-				balanceManager: RawTransactionArgument<string>,
-				referral: RawTransactionArgument<string>,
-				tradeCap: RawTransactionArgument<string>,
-		  ];
-}
-/** Set the referral for the balance manager. */
-export function setBalanceManagerReferral(options: SetBalanceManagerReferralOptions) {
-	const packageAddress = options.package ?? '@orderbook/core';
-	const argumentsTypes = [null, null, null] satisfies (string | null)[];
-	const parameterNames = ['balanceManager', 'referral', 'tradeCap'];
-	return (tx: Transaction) =>
-		tx.moveCall({
-			package: packageAddress,
-			module: 'balance_manager',
-			function: 'set_balance_manager_referral',
-			arguments: normalizeMoveArguments(options.arguments, argumentsTypes, parameterNames),
-		});
-}
-export interface UnsetReferralArguments {
-	BalanceManager: RawTransactionArgument<string>;
-	TradeCap: RawTransactionArgument<string>;
-}
-export interface UnsetReferralOptions {
-	package?: string;
-	arguments:
-		| UnsetReferralArguments
-		| [BalanceManager: RawTransactionArgument<string>, TradeCap: RawTransactionArgument<string>];
-}
-export function unsetReferral(options: UnsetReferralOptions) {
-	const packageAddress = options.package ?? '@orderbook/core';
-	const argumentsTypes = [null, null] satisfies (string | null)[];
-	const parameterNames = ['BalanceManager', 'TradeCap'];
-	return (tx: Transaction) =>
-		tx.moveCall({
-			package: packageAddress,
-			module: 'balance_manager',
-			function: 'unset_referral',
-			arguments: normalizeMoveArguments(options.arguments, argumentsTypes, parameterNames),
-		});
-}
-export interface UnsetBalanceManagerReferralArguments {
-	balanceManager: RawTransactionArgument<string>;
-	poolId: RawTransactionArgument<string>;
-	tradeCap: RawTransactionArgument<string>;
-}
-export interface UnsetBalanceManagerReferralOptions {
-	package?: string;
-	arguments:
-		| UnsetBalanceManagerReferralArguments
-		| [
-				balanceManager: RawTransactionArgument<string>,
-				poolId: RawTransactionArgument<string>,
-				tradeCap: RawTransactionArgument<string>,
-		  ];
-}
-/** Unset the referral for the balance manager. */
-export function unsetBalanceManagerReferral(options: UnsetBalanceManagerReferralOptions) {
-	const packageAddress = options.package ?? '@orderbook/core';
-	const argumentsTypes = [null, '0x2::object::ID', null] satisfies (string | null)[];
-	const parameterNames = ['balanceManager', 'poolId', 'tradeCap'];
-	return (tx: Transaction) =>
-		tx.moveCall({
-			package: packageAddress,
-			module: 'balance_manager',
-			function: 'unset_balance_manager_referral',
-			arguments: normalizeMoveArguments(options.arguments, argumentsTypes, parameterNames),
 		});
 }
 export interface BalanceArguments {
@@ -655,48 +517,6 @@ export function registerBalanceManager(options: RegisterBalanceManagerOptions) {
 			arguments: normalizeMoveArguments(options.arguments, argumentsTypes, parameterNames),
 		});
 }
-export interface GetReferralIdArguments {
-	BalanceManager: RawTransactionArgument<string>;
-}
-export interface GetReferralIdOptions {
-	package?: string;
-	arguments: GetReferralIdArguments | [BalanceManager: RawTransactionArgument<string>];
-}
-export function getReferralId(options: GetReferralIdOptions) {
-	const packageAddress = options.package ?? '@orderbook/core';
-	const argumentsTypes = [null] satisfies (string | null)[];
-	const parameterNames = ['BalanceManager'];
-	return (tx: Transaction) =>
-		tx.moveCall({
-			package: packageAddress,
-			module: 'balance_manager',
-			function: 'get_referral_id',
-			arguments: normalizeMoveArguments(options.arguments, argumentsTypes, parameterNames),
-		});
-}
-export interface GetBalanceManagerReferralIdArguments {
-	balanceManager: RawTransactionArgument<string>;
-	poolId: RawTransactionArgument<string>;
-}
-export interface GetBalanceManagerReferralIdOptions {
-	package?: string;
-	arguments:
-		| GetBalanceManagerReferralIdArguments
-		| [balanceManager: RawTransactionArgument<string>, poolId: RawTransactionArgument<string>];
-}
-/** Get the referral id from the balance manager. */
-export function getBalanceManagerReferralId(options: GetBalanceManagerReferralIdOptions) {
-	const packageAddress = options.package ?? '@orderbook/core';
-	const argumentsTypes = [null, '0x2::object::ID'] satisfies (string | null)[];
-	const parameterNames = ['balanceManager', 'poolId'];
-	return (tx: Transaction) =>
-		tx.moveCall({
-			package: packageAddress,
-			module: 'balance_manager',
-			function: 'get_balance_manager_referral_id',
-			arguments: normalizeMoveArguments(options.arguments, argumentsTypes, parameterNames),
-		});
-}
 export interface ValidateProofArguments {
 	balanceManager: RawTransactionArgument<string>;
 	proof: RawTransactionArgument<string>;
@@ -756,63 +576,6 @@ export function id(options: IdOptions) {
 			package: packageAddress,
 			module: 'balance_manager',
 			function: 'id',
-			arguments: normalizeMoveArguments(options.arguments, argumentsTypes, parameterNames),
-		});
-}
-export interface ReferralOwnerArguments {
-	Referral: RawTransactionArgument<string>;
-}
-export interface ReferralOwnerOptions {
-	package?: string;
-	arguments: ReferralOwnerArguments | [Referral: RawTransactionArgument<string>];
-}
-export function referralOwner(options: ReferralOwnerOptions) {
-	const packageAddress = options.package ?? '@orderbook/core';
-	const argumentsTypes = [null] satisfies (string | null)[];
-	const parameterNames = ['Referral'];
-	return (tx: Transaction) =>
-		tx.moveCall({
-			package: packageAddress,
-			module: 'balance_manager',
-			function: 'referral_owner',
-			arguments: normalizeMoveArguments(options.arguments, argumentsTypes, parameterNames),
-		});
-}
-export interface BalanceManagerReferralOwnerArguments {
-	referral: RawTransactionArgument<string>;
-}
-export interface BalanceManagerReferralOwnerOptions {
-	package?: string;
-	arguments: BalanceManagerReferralOwnerArguments | [referral: RawTransactionArgument<string>];
-}
-export function balanceManagerReferralOwner(options: BalanceManagerReferralOwnerOptions) {
-	const packageAddress = options.package ?? '@orderbook/core';
-	const argumentsTypes = [null] satisfies (string | null)[];
-	const parameterNames = ['referral'];
-	return (tx: Transaction) =>
-		tx.moveCall({
-			package: packageAddress,
-			module: 'balance_manager',
-			function: 'balance_manager_referral_owner',
-			arguments: normalizeMoveArguments(options.arguments, argumentsTypes, parameterNames),
-		});
-}
-export interface BalanceManagerReferralPoolIdArguments {
-	referral: RawTransactionArgument<string>;
-}
-export interface BalanceManagerReferralPoolIdOptions {
-	package?: string;
-	arguments: BalanceManagerReferralPoolIdArguments | [referral: RawTransactionArgument<string>];
-}
-export function balanceManagerReferralPoolId(options: BalanceManagerReferralPoolIdOptions) {
-	const packageAddress = options.package ?? '@orderbook/core';
-	const argumentsTypes = [null] satisfies (string | null)[];
-	const parameterNames = ['referral'];
-	return (tx: Transaction) =>
-		tx.moveCall({
-			package: packageAddress,
-			module: 'balance_manager',
-			function: 'balance_manager_referral_pool_id',
 			arguments: normalizeMoveArguments(options.arguments, argumentsTypes, parameterNames),
 		});
 }

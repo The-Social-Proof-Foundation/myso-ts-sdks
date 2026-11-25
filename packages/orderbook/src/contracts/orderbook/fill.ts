@@ -25,9 +25,11 @@ export const Fill = new MoveStruct({
 		maker_epoch: bcs.u64(),
 		maker_myso_price: myso_price.OrderMySoPrice,
 		taker_fee: bcs.u64(),
-		taker_fee_is_myusd: bcs.bool(),
+		taker_fee_is_myso: bcs.bool(),
+		taker_fee_asset: bcs.u8(),
 		maker_fee: bcs.u64(),
-		maker_fee_is_myusd: bcs.bool(),
+		maker_fee_is_myso: bcs.bool(),
+		maker_fee_asset: bcs.u8(),
 	},
 });
 export interface MakerOrderIdArguments {

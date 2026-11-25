@@ -20,7 +20,7 @@ export const Order = new MoveStruct({
 		client_order_id: bcs.u64(),
 		quantity: bcs.u64(),
 		filled_quantity: bcs.u64(),
-		fee_is_myusd: bcs.bool(),
+		fee_is_myso: bcs.bool(),
 		order_myso_price: myso_price.OrderMySoPrice,
 		epoch: bcs.u64(),
 		status: bcs.u8(),

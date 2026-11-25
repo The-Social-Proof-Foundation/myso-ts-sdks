@@ -11,7 +11,7 @@ import type {
 import { Transaction } from '@socialproof/myso/transactions';
 import { normalizeMySoAddress } from '@socialproof/myso/utils';
 
-import { BalanceManagerContract } from './transactions/balanceManager.js';
+import { TradeQuote } from './contracts/orderbook/pool.js';
 import { OrderbookContract } from './transactions/orderbook.js';
 import { OrderbookAdminContract } from './transactions/orderbookAdmin.js';
 import { FlashLoanContract } from './transactions/flashLoans.js';
@@ -24,7 +24,6 @@ import type {
 } from './types/index.js';
 import {
 	MYSO_SCALAR,
-	MYUSD_SCALAR,
 	OrderbookConfig,
 	FLOAT_SCALAR,
 	PRICE_INFO_OBJECT_MAX_AGE_MS,
@@ -241,13 +240,13 @@ export class OrderbookClient {
 	 * @returns {Promise<{ baseQuantity: number, baseOut: number, quoteOut: number, myusdRequired: number }>}
 	 * An object with base quantity, base out, quote out, and MYUSD required for the dry run
 	 */
-	async getQuoteQuantityOut(poolKey: string, baseQuantity: number) {
+	async getQuoteQuantityOut(poolKey: string, balanceManagerKey: string, baseQuantity: number) {
 		const tx = new Transaction();
 		const pool = this.#config.getPool(poolKey);
 		const baseScalar = this.#config.getCoin(pool.baseCoin).scalar;
 		const quoteScalar = this.#config.getCoin(pool.quoteCoin).scalar;
 
-		tx.add(this.orderbook.getQuoteQuantityOut(poolKey, baseQuantity));
+		tx.add(this.orderbook.getQuoteQuantityOut(poolKey, balanceManagerKey, baseQuantity));
 		const res = await this.#client.core.simulateTransaction({
 			transaction: tx,
 			include: { commandResults: true, effects: true },
@@ -261,7 +260,7 @@ export class OrderbookClient {
 			baseQuantity,
 			baseOut: Number((baseOut / baseScalar).toFixed(9)),
 			quoteOut: Number((quoteOut / quoteScalar).toFixed(9)),
-			myusdRequired: Number((feeRequired / MYUSD_SCALAR).toFixed(9)),
+			mysoRequired: Number((feeRequired / MYSO_SCALAR).toFixed(9)),
 		};
 	}
 
@@ -272,13 +271,13 @@ export class OrderbookClient {
 	 * @returns {Promise<{ quoteQuantity: number, baseOut: number, quoteOut: number, myusdRequired: number }>}
 	 * An object with quote quantity, base out, quote out, and MYUSD required for the dry run
 	 */
-	async getBaseQuantityOut(poolKey: string, quoteQuantity: number) {
+	async getBaseQuantityOut(poolKey: string, balanceManagerKey: string, quoteQuantity: number) {
 		const tx = new Transaction();
 		const pool = this.#config.getPool(poolKey);
 		const baseScalar = this.#config.getCoin(pool.baseCoin).scalar;
 		const quoteScalar = this.#config.getCoin(pool.quoteCoin).scalar;
 
-		tx.add(this.orderbook.getBaseQuantityOut(poolKey, quoteQuantity));
+		tx.add(this.orderbook.getBaseQuantityOut(poolKey, balanceManagerKey, quoteQuantity));
 		const res = await this.#client.core.simulateTransaction({
 			transaction: tx,
 			include: { commandResults: true, effects: true },
@@ -292,7 +291,7 @@ export class OrderbookClient {
 			quoteQuantity: quoteQuantity,
 			baseOut: Number((baseOut / baseScalar).toFixed(9)),
 			quoteOut: Number((quoteOut / quoteScalar).toFixed(9)),
-			myusdRequired: Number((feeRequired / MYUSD_SCALAR).toFixed(9)),
+			mysoRequired: Number((feeRequired / MYSO_SCALAR).toFixed(9)),
 		};
 	}
 
@@ -304,13 +303,18 @@ export class OrderbookClient {
 	 * @returns {Promise<{ baseQuantity: number, quoteQuantity: number, baseOut: number, quoteOut: number, myusdRequired: number }>}
 	 * An object with base quantity, quote quantity, base out, quote out, and MYUSD required for the dry run
 	 */
-	async getQuantityOut(poolKey: string, baseQuantity: number, quoteQuantity: number) {
+	async getQuantityOut(
+		poolKey: string,
+		balanceManagerKey: string,
+		baseQuantity: number,
+		quoteQuantity: number,
+	) {
 		const tx = new Transaction();
 		const pool = this.#config.getPool(poolKey);
 		const baseScalar = this.#config.getCoin(pool.baseCoin).scalar;
 		const quoteScalar = this.#config.getCoin(pool.quoteCoin).scalar;
 
-		tx.add(this.orderbook.getQuantityOut(poolKey, baseQuantity, quoteQuantity));
+		tx.add(this.orderbook.getQuantityOut(poolKey, balanceManagerKey, baseQuantity, quoteQuantity));
 		const res = await this.#client.core.simulateTransaction({
 			transaction: tx,
 			include: { commandResults: true, effects: true },
@@ -325,7 +329,51 @@ export class OrderbookClient {
 			quoteQuantity,
 			baseOut: Number((baseOut / baseScalar).toFixed(9)),
 			quoteOut: Number((quoteOut / quoteScalar).toFixed(9)),
-			myusdRequired: Number((feeRequired / MYUSD_SCALAR).toFixed(9)),
+			mysoRequired: Number((feeRequired / MYSO_SCALAR).toFixed(9)),
+		};
+	}
+
+	/**
+	 * Simulate `quote_swap` and decode the `TradeQuote`.
+	 * Fee amount is scaled by the asset named in `feeAsset` (0 MYSO, 1 base, 2 quote).
+	 */
+	async quoteSwap(
+		poolKey: string,
+		balanceManagerKey: string,
+		baseQuantity: number,
+		quoteQuantity: number,
+		payWithMySo: boolean,
+	) {
+		const tx = new Transaction();
+		const pool = this.#config.getPool(poolKey);
+		const baseScalar = this.#config.getCoin(pool.baseCoin).scalar;
+		const quoteScalar = this.#config.getCoin(pool.quoteCoin).scalar;
+		tx.add(
+			this.orderbook.quoteSwap(
+				poolKey,
+				balanceManagerKey,
+				baseQuantity,
+				quoteQuantity,
+				payWithMySo,
+			),
+		);
+		const res = await this.#client.core.simulateTransaction({
+			transaction: tx,
+			include: { commandResults: true, effects: true },
+		});
+		const decoded = TradeQuote.parse(new Uint8Array(res.commandResults![0].returnValues[0].bcs));
+		const feeAsset = Number(decoded.fee_asset);
+		const feeScalar = feeAsset === 1 ? baseScalar : feeAsset === 2 ? quoteScalar : MYSO_SCALAR;
+		const scale = (value: bigint | number, scalar: number) => Number((Number(value) / scalar).toFixed(9));
+		return {
+			payWithMySo: decoded.pay_with_myso,
+			feeAsset,
+			feeAmount: scale(decoded.fee_amount, feeScalar),
+			grossBaseOut: scale(decoded.gross_base_out, baseScalar),
+			netBaseOut: scale(decoded.net_base_out, baseScalar),
+			grossQuoteOut: scale(decoded.gross_quote_out, quoteScalar),
+			netQuoteOut: scale(decoded.net_quote_out, quoteScalar),
+			mysoRequired: scale(decoded.myso_required, MYSO_SCALAR),
 		};
 	}
 
@@ -548,7 +596,7 @@ export class OrderbookClient {
 		return {
 			base: Number((baseInVault / baseScalar).toFixed(9)),
 			quote: Number((quoteInVault / quoteScalar).toFixed(9)),
-			myusd: Number((myusdInVault / MYUSD_SCALAR).toFixed(9)),
+			myso: Number((myusdInVault / MYSO_SCALAR).toFixed(9)),
 		};
 	}
 
@@ -684,17 +732,17 @@ export class OrderbookClient {
 			unclaimed_rebates: {
 				base: Number(accountInfo.unclaimed_rebates.base) / baseScalar,
 				quote: Number(accountInfo.unclaimed_rebates.quote) / quoteScalar,
-				myusd: Number(accountInfo.unclaimed_rebates.myusd) / MYUSD_SCALAR,
+				myso: Number(accountInfo.unclaimed_rebates.myso) / MYSO_SCALAR,
 			},
 			settled_balances: {
 				base: Number(accountInfo.settled_balances.base) / baseScalar,
 				quote: Number(accountInfo.settled_balances.quote) / quoteScalar,
-				myusd: Number(accountInfo.settled_balances.myusd) / MYUSD_SCALAR,
+				myso: Number(accountInfo.settled_balances.myso) / MYSO_SCALAR,
 			},
 			owed_balances: {
 				base: Number(accountInfo.owed_balances.base) / baseScalar,
 				quote: Number(accountInfo.owed_balances.quote) / quoteScalar,
-				myusd: Number(accountInfo.owed_balances.myusd) / MYUSD_SCALAR,
+				myso: Number(accountInfo.owed_balances.myso) / MYSO_SCALAR,
 			},
 		};
 	}
@@ -725,7 +773,7 @@ export class OrderbookClient {
 		return {
 			base: Number((baseLocked / baseScalar).toFixed(9)),
 			quote: Number((quoteLocked / quoteScalar).toFixed(9)),
-			myusd: Number((myusdLocked / MYUSD_SCALAR).toFixed(9)),
+			myso: Number((myusdLocked / MYSO_SCALAR).toFixed(9)),
 		};
 	}
 
@@ -741,7 +789,7 @@ export class OrderbookClient {
 
 		const baseCoin = this.#config.getCoin(pool.baseCoin);
 		const quoteCoin = this.#config.getCoin(pool.quoteCoin);
-		const myusdCoin = this.#config.getCoin('MYUSD');
+		const mysoCoin = this.#config.getCoin('MYSO');
 
 		const res = await this.#client.core.simulateTransaction({
 			transaction: tx,
@@ -756,14 +804,14 @@ export class OrderbookClient {
 				asset_is_base: poolMySoPrice.asset_is_base,
 				myso_per_base:
 					((Number(poolMySoPrice.myso_per_asset) / FLOAT_SCALAR) * baseCoin.scalar) /
-					myusdCoin.scalar,
+					mysoCoin.scalar,
 			};
 		} else {
 			return {
 				asset_is_base: poolMySoPrice.asset_is_base,
 				myso_per_quote:
 					((Number(poolMySoPrice.myso_per_asset) / FLOAT_SCALAR) * quoteCoin.scalar) /
-					myusdCoin.scalar,
+					mysoCoin.scalar,
 			};
 		}
 	}
@@ -799,134 +847,6 @@ export class OrderbookClient {
 		const vecOfAddresses = bcs.vector(bcs.Address).parse(bytes);
 
 		return vecOfAddresses.map((id: string) => normalizeMySoAddress(id));
-	}
-
-	/**
-	 * @description Get the owner of the referral (OrderbookPoolReferral)
-	 * @param {string} referral The ID of the referral to get the owner of
-	 * @returns {Promise<string>} The owner of the referral
-	 */
-	async balanceManagerReferralOwner(referral: string) {
-		const tx = new Transaction();
-		tx.add(this.balanceManager.balanceManagerReferralOwner(referral));
-
-		const res = await this.#client.core.simulateTransaction({
-			transaction: tx,
-			include: { commandResults: true, effects: true },
-		});
-
-		const bytes = res.commandResults![0].returnValues[0].bcs;
-		const owner = bcs.Address.parse(bytes);
-
-		return owner;
-	}
-
-	/**
-	 * @description Get the referral balances for a pool and referral (OrderbookPoolReferral)
-	 * @param {string} poolKey Key of the pool
-	 * @param {string} referral The referral ID to get balances for
-	 * @returns {Promise<{ base: number, quote: number, myusd: number }>} Object with base, quote, and MYUSD balances
-	 */
-	async getPoolReferralBalances(
-		poolKey: string,
-		referral: string,
-	): Promise<{ base: number; quote: number; myusd: number }> {
-		const tx = new Transaction();
-		const pool = this.#config.getPool(poolKey);
-		const baseScalar = this.#config.getCoin(pool.baseCoin).scalar;
-		const quoteScalar = this.#config.getCoin(pool.quoteCoin).scalar;
-
-		tx.add(this.orderbook.getPoolReferralBalances(poolKey, referral));
-
-		const res = await this.#client.core.simulateTransaction({
-			transaction: tx,
-			include: { commandResults: true, effects: true },
-		});
-
-		// The function returns three u64 values: (base, quote, fee/MYUSD vault)
-		const baseBytes = res.commandResults![0].returnValues[0].bcs;
-		const quoteBytes = res.commandResults![0].returnValues[1].bcs;
-		const myusdBytes = res.commandResults![0].returnValues[2].bcs;
-
-		const baseBalance = Number(bcs.U64.parse(baseBytes));
-		const quoteBalance = Number(bcs.U64.parse(quoteBytes));
-		const myusdBalance = Number(bcs.U64.parse(myusdBytes));
-
-		return {
-			base: baseBalance / baseScalar,
-			quote: quoteBalance / quoteScalar,
-			myusd: myusdBalance / MYUSD_SCALAR,
-		};
-	}
-
-	/**
-	 * @description Get the pool ID associated with a referral (OrderbookPoolReferral)
-	 * @param {string} referral The referral (OrderbookPoolReferral) to get the pool ID for
-	 * @returns {Promise<string>} The pool ID
-	 */
-	async balanceManagerReferralPoolId(referral: string): Promise<string> {
-		const tx = new Transaction();
-
-		tx.add(this.balanceManager.balanceManagerReferralPoolId(referral));
-
-		const res = await this.#client.core.simulateTransaction({
-			transaction: tx,
-			include: { commandResults: true, effects: true },
-		});
-
-		const bytes = res.commandResults![0].returnValues[0].bcs;
-		const poolId = bcs.Address.parse(bytes);
-
-		return normalizeMySoAddress(poolId);
-	}
-
-	/**
-	 * @description Get the multiplier for a referral (OrderbookPoolReferral)
-	 * @param {string} poolKey Key of the pool
-	 * @param {string} referral The referral (OrderbookPoolReferral) to get the multiplier for
-	 * @returns {Promise<number>} The multiplier value
-	 */
-	async poolReferralMultiplier(poolKey: string, referral: string): Promise<number> {
-		const tx = new Transaction();
-
-		tx.add(this.orderbook.poolReferralMultiplier(poolKey, referral));
-
-		const res = await this.#client.core.simulateTransaction({
-			transaction: tx,
-			include: { commandResults: true, effects: true },
-		});
-
-		const bytes = res.commandResults![0].returnValues[0].bcs;
-		const multiplier = Number(bcs.U64.parse(bytes));
-
-		return multiplier / FLOAT_SCALAR;
-	}
-
-	/**
-	 * @description Get the referral ID from a balance manager for a specific pool
-	 * @param {string} managerKey Key of the balance manager
-	 * @param {string} poolKey Key of the pool to get the referral for
-	 * @returns {Promise<string | null>} The referral ID or null if not set
-	 */
-	async getBalanceManagerReferralId(managerKey: string, poolKey: string): Promise<string | null> {
-		const tx = new Transaction();
-		tx.add(this.balanceManager.getBalanceManagerReferralId(managerKey, poolKey));
-
-		const res = await this.#client.core.simulateTransaction({
-			transaction: tx,
-			include: { commandResults: true, effects: true },
-		});
-
-		try {
-			const bytes = res.commandResults![0].returnValues[0].bcs;
-			const optionId = bcs.option(bcs.Address).parse(bytes);
-			if (optionId === null) {
-				return null;
-			}
-			return normalizeMySoAddress(optionId);
-		} catch {
-			return null;
-		}
 	}
 
 	async getPriceInfoObject(tx: Transaction, coinKey: string): Promise<string> {
@@ -2399,13 +2319,17 @@ export class OrderbookClient {
 	 * @param {number} baseQuantity Base quantity
 	 * @returns {Promise<{baseQuantity: number, baseOut: number, quoteOut: number, myusdRequired: number}>}
 	 */
-	async getQuoteQuantityOutInputFee(poolKey: string, baseQuantity: number) {
+	async getQuoteQuantityOutTradingAssetFee(
+		poolKey: string,
+		balanceManagerKey: string,
+		baseQuantity: number,
+	) {
 		const tx = new Transaction();
 		const pool = this.#config.getPool(poolKey);
 		const baseScalar = this.#config.getCoin(pool.baseCoin).scalar;
 		const quoteScalar = this.#config.getCoin(pool.quoteCoin).scalar;
 
-		tx.add(this.orderbook.getQuoteQuantityOutInputFee(poolKey, baseQuantity));
+		tx.add(this.orderbook.getQuoteQuantityOutTradingAssetFee(poolKey, balanceManagerKey, baseQuantity));
 		const res = await this.#client.core.simulateTransaction({
 			transaction: tx,
 			include: { commandResults: true, effects: true },
@@ -2419,7 +2343,7 @@ export class OrderbookClient {
 			baseQuantity,
 			baseOut: Number((baseOut / baseScalar).toFixed(9)),
 			quoteOut: Number((quoteOut / quoteScalar).toFixed(9)),
-			myusdRequired: Number((feeRequired / MYUSD_SCALAR).toFixed(9)),
+			mysoRequired: Number((feeRequired / MYSO_SCALAR).toFixed(9)),
 		};
 	}
 
@@ -2429,13 +2353,17 @@ export class OrderbookClient {
 	 * @param {number} quoteQuantity Quote quantity
 	 * @returns {Promise<{quoteQuantity: number, baseOut: number, quoteOut: number, myusdRequired: number}>}
 	 */
-	async getBaseQuantityOutInputFee(poolKey: string, quoteQuantity: number) {
+	async getBaseQuantityOutTradingAssetFee(
+		poolKey: string,
+		balanceManagerKey: string,
+		quoteQuantity: number,
+	) {
 		const tx = new Transaction();
 		const pool = this.#config.getPool(poolKey);
 		const baseScalar = this.#config.getCoin(pool.baseCoin).scalar;
 		const quoteScalar = this.#config.getCoin(pool.quoteCoin).scalar;
 
-		tx.add(this.orderbook.getBaseQuantityOutInputFee(poolKey, quoteQuantity));
+		tx.add(this.orderbook.getBaseQuantityOutTradingAssetFee(poolKey, balanceManagerKey, quoteQuantity));
 		const res = await this.#client.core.simulateTransaction({
 			transaction: tx,
 			include: { commandResults: true, effects: true },
@@ -2449,7 +2377,7 @@ export class OrderbookClient {
 			quoteQuantity,
 			baseOut: Number((baseOut / baseScalar).toFixed(9)),
 			quoteOut: Number((quoteOut / quoteScalar).toFixed(9)),
-			myusdRequired: Number((feeRequired / MYUSD_SCALAR).toFixed(9)),
+			mysoRequired: Number((feeRequired / MYSO_SCALAR).toFixed(9)),
 		};
 	}
 
@@ -2460,13 +2388,25 @@ export class OrderbookClient {
 	 * @param {number} quoteQuantity Quote quantity
 	 * @returns {Promise<{baseQuantity: number, quoteQuantity: number, baseOut: number, quoteOut: number, myusdRequired: number}>}
 	 */
-	async getQuantityOutInputFee(poolKey: string, baseQuantity: number, quoteQuantity: number) {
+	async getQuantityOutTradingAssetFee(
+		poolKey: string,
+		balanceManagerKey: string,
+		baseQuantity: number,
+		quoteQuantity: number,
+	) {
 		const tx = new Transaction();
 		const pool = this.#config.getPool(poolKey);
 		const baseScalar = this.#config.getCoin(pool.baseCoin).scalar;
 		const quoteScalar = this.#config.getCoin(pool.quoteCoin).scalar;
 
-		tx.add(this.orderbook.getQuantityOutInputFee(poolKey, baseQuantity, quoteQuantity));
+		tx.add(
+			this.orderbook.getQuantityOutTradingAssetFee(
+				poolKey,
+				balanceManagerKey,
+				baseQuantity,
+				quoteQuantity,
+			),
+		);
 		const res = await this.#client.core.simulateTransaction({
 			transaction: tx,
 			include: { commandResults: true, effects: true },
@@ -2481,7 +2421,7 @@ export class OrderbookClient {
 			quoteQuantity,
 			baseOut: Number((baseOut / baseScalar).toFixed(9)),
 			quoteOut: Number((quoteOut / quoteScalar).toFixed(9)),
-			myusdRequired: Number((feeRequired / MYUSD_SCALAR).toFixed(9)),
+			mysoRequired: Number((feeRequired / MYSO_SCALAR).toFixed(9)),
 		};
 	}
 
@@ -2492,13 +2432,25 @@ export class OrderbookClient {
 	 * @param {boolean} payWithMySo Whether to pay fees with MYSO
 	 * @returns {Promise<{baseIn: number, quoteOut: number, myusdRequired: number}>}
 	 */
-	async getBaseQuantityIn(poolKey: string, targetQuoteQuantity: number, payWithMySo: boolean) {
+	async getBaseQuantityIn(
+		poolKey: string,
+		balanceManagerKey: string,
+		targetQuoteQuantity: number,
+		payWithMySo: boolean,
+	) {
 		const tx = new Transaction();
 		const pool = this.#config.getPool(poolKey);
 		const baseScalar = this.#config.getCoin(pool.baseCoin).scalar;
 		const quoteScalar = this.#config.getCoin(pool.quoteCoin).scalar;
 
-		tx.add(this.orderbook.getBaseQuantityIn(poolKey, targetQuoteQuantity, payWithMySo));
+		tx.add(
+			this.orderbook.getBaseQuantityIn(
+				poolKey,
+				balanceManagerKey,
+				targetQuoteQuantity,
+				payWithMySo,
+			),
+		);
 		const res = await this.#client.core.simulateTransaction({
 			transaction: tx,
 			include: { commandResults: true, effects: true },
@@ -2511,7 +2463,7 @@ export class OrderbookClient {
 		return {
 			baseIn: Number((baseIn / baseScalar).toFixed(9)),
 			quoteOut: Number((quoteOut / quoteScalar).toFixed(9)),
-			myusdRequired: Number((feeRequired / MYUSD_SCALAR).toFixed(9)),
+			mysoRequired: Number((feeRequired / MYSO_SCALAR).toFixed(9)),
 		};
 	}
 
@@ -2522,13 +2474,25 @@ export class OrderbookClient {
 	 * @param {boolean} payWithMySo Whether to pay fees with MYSO
 	 * @returns {Promise<{baseOut: number, quoteIn: number, myusdRequired: number}>}
 	 */
-	async getQuoteQuantityIn(poolKey: string, targetBaseQuantity: number, payWithMySo: boolean) {
+	async getQuoteQuantityIn(
+		poolKey: string,
+		balanceManagerKey: string,
+		targetBaseQuantity: number,
+		payWithMySo: boolean,
+	) {
 		const tx = new Transaction();
 		const pool = this.#config.getPool(poolKey);
 		const baseScalar = this.#config.getCoin(pool.baseCoin).scalar;
 		const quoteScalar = this.#config.getCoin(pool.quoteCoin).scalar;
 
-		tx.add(this.orderbook.getQuoteQuantityIn(poolKey, targetBaseQuantity, payWithMySo));
+		tx.add(
+			this.orderbook.getQuoteQuantityIn(
+				poolKey,
+				balanceManagerKey,
+				targetBaseQuantity,
+				payWithMySo,
+			),
+		);
 		const res = await this.#client.core.simulateTransaction({
 			transaction: tx,
 			include: { commandResults: true, effects: true },
@@ -2541,7 +2505,7 @@ export class OrderbookClient {
 		return {
 			baseOut: Number((baseOut / baseScalar).toFixed(9)),
 			quoteIn: Number((quoteIn / quoteScalar).toFixed(9)),
-			myusdRequired: Number((feeRequired / MYUSD_SCALAR).toFixed(9)),
+			mysoRequired: Number((feeRequired / MYSO_SCALAR).toFixed(9)),
 		};
 	}
 

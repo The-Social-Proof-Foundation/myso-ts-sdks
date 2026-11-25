@@ -15,7 +15,7 @@ const config: MySoCodegenConfig = {
 	packages: [
 		{
 			package: '@orderbook/core',
-			path: '../../../orderbook/packages/orderbook',
+			path: '../../../myso-core/crates/myso-framework/packages/orderbook',
 		},
 		{
 			package: '0xabf837e98c26087cba0883c0a7a28326b1fa3c5e1e2c5abdb486f9e8f594c837',

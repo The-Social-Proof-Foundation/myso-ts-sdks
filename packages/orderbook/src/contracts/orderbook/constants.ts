@@ -497,32 +497,6 @@ export function ewmaDfKey(options: EwmaDfKeyOptions = {}) {
 			function: 'ewma_df_key',
 		});
 }
-export interface ReferralMaxMultiplierOptions {
-	package?: string;
-	arguments?: [];
-}
-export function referralMaxMultiplier(options: ReferralMaxMultiplierOptions = {}) {
-	const packageAddress = options.package ?? '@orderbook/core';
-	return (tx: Transaction) =>
-		tx.moveCall({
-			package: packageAddress,
-			module: 'constants',
-			function: 'referral_max_multiplier',
-		});
-}
-export interface ReferralMultiplierOptions {
-	package?: string;
-	arguments?: [];
-}
-export function referralMultiplier(options: ReferralMultiplierOptions = {}) {
-	const packageAddress = options.package ?? '@orderbook/core';
-	return (tx: Transaction) =>
-		tx.moveCall({
-			package: packageAddress,
-			module: 'constants',
-			function: 'referral_multiplier',
-		});
-}
 export interface MaxBalanceManagersOptions {
 	package?: string;
 	arguments?: [];
@@ -534,18 +508,5 @@ export function maxBalanceManagers(options: MaxBalanceManagersOptions = {}) {
 			package: packageAddress,
 			module: 'constants',
 			function: 'max_balance_managers',
-		});
-}
-export interface ReferralDfKeyOptions {
-	package?: string;
-	arguments?: [];
-}
-export function referralDfKey(options: ReferralDfKeyOptions = {}) {
-	const packageAddress = options.package ?? '@orderbook/core';
-	return (tx: Transaction) =>
-		tx.moveCall({
-			package: packageAddress,
-			module: 'constants',
-			function: 'referral_df_key',
 		});
 }

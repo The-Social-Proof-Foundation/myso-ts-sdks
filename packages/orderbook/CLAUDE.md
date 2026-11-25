@@ -153,6 +153,10 @@ When using the new gRPC client (replacing JSON-RPC):
 | `result.data`                    | `{ object } = result` (destructure) |
 | `signAndExecuteTransactionBlock` | `signAndExecuteTransaction`         |
 
+## Fee selection
+
+Swap, quote, and `can_place_*` calls take an explicit `payWithMySo` flag. Do not infer it from a MYSO coin balance. Quote views also take the balance manager that will trade. `TxContext` is injected by the VM and is not a transaction argument. Trading fees and the 5 MYSO pool-creation fee use `0x2::myso::MYSO` at 9 decimals. `pnpm codegen` was not run for the contract alignment; bindings were updated by hand because codegen compiles Move.
+
 ## Testing
 
 ```bash

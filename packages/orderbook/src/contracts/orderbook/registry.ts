@@ -39,6 +39,14 @@ export const RegistryInner = new MoveStruct({
 		treasury_address: bcs.Address,
 	},
 });
+export const OrderbookTreasuryWithdrawn = new MoveStruct({
+	name: `${$moduleName}::OrderbookTreasuryWithdrawn`,
+	fields: {
+		registry_id: bcs.Address,
+		coin_type: type_name.TypeName,
+		amount: bcs.u64(),
+	},
+});
 export const PoolKey = new MoveStruct({
 	name: `${$moduleName}::PoolKey`,
 	fields: {
@@ -349,5 +357,35 @@ export function isStablecoin(options: IsStablecoinOptions) {
 			module: 'registry',
 			function: 'is_stablecoin',
 			arguments: normalizeMoveArguments(options.arguments, argumentsTypes, parameterNames),
+		});
+}
+export interface WithdrawAccruedArguments {
+	self: RawTransactionArgument<string>;
+	cap: RawTransactionArgument<string>;
+	amount: RawTransactionArgument<number | bigint>;
+}
+export interface WithdrawAccruedOptions {
+	package?: string;
+	arguments:
+		| WithdrawAccruedArguments
+		| [
+				self: RawTransactionArgument<string>,
+				cap: RawTransactionArgument<string>,
+				amount: RawTransactionArgument<number | bigint>,
+		  ];
+	typeArguments: [string];
+}
+/** Returns `Coin<T>`. The binding does not transfer it. `TxContext` is injected. */
+export function withdrawAccrued(options: WithdrawAccruedOptions) {
+	const packageAddress = options.package ?? '@orderbook/core';
+	const argumentsTypes = [null, null, 'u64'] satisfies (string | null)[];
+	const parameterNames = ['self', 'cap', 'amount'];
+	return (tx: Transaction) =>
+		tx.moveCall({
+			package: packageAddress,
+			module: 'registry',
+			function: 'withdraw_accrued',
+			arguments: normalizeMoveArguments(options.arguments, argumentsTypes, parameterNames),
+			typeArguments: options.typeArguments,
 		});
 }

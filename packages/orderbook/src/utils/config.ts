@@ -78,7 +78,7 @@ export const PRICE_INFO_OBJECT_MAX_AGE_MS = 30_000; // 30 seconds in millisecond
 
 // Transaction and fee constants
 export const GAS_BUDGET = 250_000_000; // 0.25 MYSO (0.5 * 500M MIST)
-export const POOL_CREATION_FEE_MYUSD = 500_000_000; // 500 MYUSD (500 * 10^6)
+export const POOL_CREATION_FEE_MYSO = 5 * MYSO_SCALAR; // 5 MYSO
 
 export const PYTH_HERMES_MAINNET = 'https://hermes.pyth.network';
 export const PYTH_HERMES_NON_MAINNET = 'https://hermes-beta.pyth.network';

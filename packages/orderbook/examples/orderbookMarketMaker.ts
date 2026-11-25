@@ -82,6 +82,7 @@ export class OrderbookMarketMaker {
 				amount: 0.5,
 				mysoAmount: 1,
 				minOut: 0,
+				payWithMySo: true,
 				mysoCoin: mysoCoin,
 			}),
 		);
@@ -95,6 +96,7 @@ export class OrderbookMarketMaker {
 				amount: 10,
 				mysoAmount: 0,
 				minOut: 0,
+				payWithMySo: false,
 			}),
 		);
 
