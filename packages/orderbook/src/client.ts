@@ -12,6 +12,7 @@ import { Transaction } from '@socialproof/myso/transactions';
 import { normalizeMySoAddress } from '@socialproof/myso/utils';
 
 import { TradeQuote } from './contracts/orderbook/pool.js';
+import { BalanceManagerContract } from './transactions/balanceManager.js';
 import { OrderbookContract } from './transactions/orderbook.js';
 import { OrderbookAdminContract } from './transactions/orderbookAdmin.js';
 import { FlashLoanContract } from './transactions/flashLoans.js';
@@ -364,7 +365,8 @@ export class OrderbookClient {
 		const decoded = TradeQuote.parse(new Uint8Array(res.commandResults![0].returnValues[0].bcs));
 		const feeAsset = Number(decoded.fee_asset);
 		const feeScalar = feeAsset === 1 ? baseScalar : feeAsset === 2 ? quoteScalar : MYSO_SCALAR;
-		const scale = (value: bigint | number, scalar: number) => Number((Number(value) / scalar).toFixed(9));
+		const scale = (value: bigint | number | string, scalar: number) =>
+			Number((Number(value) / scalar).toFixed(9));
 		return {
 			payWithMySo: decoded.pay_with_myso,
 			feeAsset,
@@ -2329,7 +2331,9 @@ export class OrderbookClient {
 		const baseScalar = this.#config.getCoin(pool.baseCoin).scalar;
 		const quoteScalar = this.#config.getCoin(pool.quoteCoin).scalar;
 
-		tx.add(this.orderbook.getQuoteQuantityOutTradingAssetFee(poolKey, balanceManagerKey, baseQuantity));
+		tx.add(
+			this.orderbook.getQuoteQuantityOutTradingAssetFee(poolKey, balanceManagerKey, baseQuantity),
+		);
 		const res = await this.#client.core.simulateTransaction({
 			transaction: tx,
 			include: { commandResults: true, effects: true },
@@ -2363,7 +2367,9 @@ export class OrderbookClient {
 		const baseScalar = this.#config.getCoin(pool.baseCoin).scalar;
 		const quoteScalar = this.#config.getCoin(pool.quoteCoin).scalar;
 
-		tx.add(this.orderbook.getBaseQuantityOutTradingAssetFee(poolKey, balanceManagerKey, quoteQuantity));
+		tx.add(
+			this.orderbook.getBaseQuantityOutTradingAssetFee(poolKey, balanceManagerKey, quoteQuantity),
+		);
 		const res = await this.#client.core.simulateTransaction({
 			transaction: tx,
 			include: { commandResults: true, effects: true },

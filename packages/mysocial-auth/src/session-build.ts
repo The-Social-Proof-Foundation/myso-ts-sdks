@@ -1,7 +1,7 @@
 // Copyright (c) The Social Proof Foundation, LLC.
 // SPDX-License-Identifier: Apache-2.0
 
-import type { Session } from './types.js';
+import type { AccountKind, Session } from './types.js';
 
 /** True when value looks like a JWT (three base64url segments). */
 export function isJwtShape(value: string | null | undefined): boolean {
@@ -109,4 +109,24 @@ export function resolveIdTokenFromCallback(options: {
 		return options.accessToken;
 	}
 	return undefined;
+}
+
+/** Account fields for a session from the auth callback. */
+export function accountFieldsForSession(
+	user: Session['user'] | undefined,
+	options: { sessionAccessToken?: string; needsAccount?: boolean },
+): Pick<Session, 'accountAddress' | 'accountKind' | 'needsAccount'> {
+	const address = typeof user?.address === 'string' && user.address ? user.address : undefined;
+	if (!address) {
+		return options.needsAccount ? { needsAccount: true } : {};
+	}
+	const declared = user?.accountKind;
+	let kind: AccountKind | undefined =
+		declared === 'social' || declared === 'phrase' ? declared : undefined;
+	if (!kind && options.sessionAccessToken) {
+		// Phrase accounts' sessions are `wallet:<address>`; Google/Apple sessions are `iss:sub`.
+		const sub = parseJwtPayload(options.sessionAccessToken)?.sub;
+		if (typeof sub === 'string') kind = sub.startsWith('wallet:') ? 'phrase' : 'social';
+	}
+	return { accountAddress: address, ...(kind && { accountKind: kind }) };
 }

@@ -153,14 +153,14 @@ export function filledQuantity(options: FilledQuantityOptions) {
 			arguments: normalizeMoveArguments(options.arguments, argumentsTypes, parameterNames),
 		});
 }
-export interface FeeIsMySoArguments {
+export interface FeeIsMysoArguments {
 	self: RawTransactionArgument<string>;
 }
-export interface FeeIsMySoOptions {
+export interface FeeIsMysoOptions {
 	package?: string;
-	arguments: FeeIsMySoArguments | [self: RawTransactionArgument<string>];
+	arguments: FeeIsMysoArguments | [self: RawTransactionArgument<string>];
 }
-export function feeIsMySo(options: FeeIsMySoOptions) {
+export function feeIsMyso(options: FeeIsMysoOptions) {
 	const packageAddress = options.package ?? '@orderbook/core';
 	const argumentsTypes = [null] satisfies (string | null)[];
 	const parameterNames = ['self'];
@@ -172,14 +172,14 @@ export function feeIsMySo(options: FeeIsMySoOptions) {
 			arguments: normalizeMoveArguments(options.arguments, argumentsTypes, parameterNames),
 		});
 }
-export interface OrderMySoPriceArguments {
+export interface OrderMysoPriceArguments {
 	self: RawTransactionArgument<string>;
 }
-export interface OrderMySoPriceOptions {
+export interface OrderMysoPriceOptions {
 	package?: string;
-	arguments: OrderMySoPriceArguments | [self: RawTransactionArgument<string>];
+	arguments: OrderMysoPriceArguments | [self: RawTransactionArgument<string>];
 }
-export function orderMySoPrice(options: OrderMySoPriceOptions) {
+export function orderMysoPrice(options: OrderMysoPriceOptions) {
 	const packageAddress = options.package ?? '@orderbook/core';
 	const argumentsTypes = [null] satisfies (string | null)[];
 	const parameterNames = ['self'];

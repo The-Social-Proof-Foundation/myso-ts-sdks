@@ -174,4 +174,10 @@ export class MySoGrpcClient extends BaseClient implements MySoClientTypes.Transp
 		return this.core.verifyZkLoginSignature(input);
 	}
 
+	verifySignature(
+		input: MySoClientTypes.VerifySignatureOptions,
+	): Promise<MySoClientTypes.VerifySignatureResponse> {
+		return this.core.verifySignature(input);
+	}
+
 }

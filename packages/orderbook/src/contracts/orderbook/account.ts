@@ -121,6 +121,25 @@ export function activeStake(options: ActiveStakeOptions) {
 			arguments: normalizeMoveArguments(options.arguments, argumentsTypes, parameterNames),
 		});
 }
+export interface EpochArguments {
+	self: RawTransactionArgument<string>;
+}
+export interface EpochOptions {
+	package?: string;
+	arguments: EpochArguments | [self: RawTransactionArgument<string>];
+}
+export function epoch(options: EpochOptions) {
+	const packageAddress = options.package ?? '@orderbook/core';
+	const argumentsTypes = [null] satisfies (string | null)[];
+	const parameterNames = ['self'];
+	return (tx: Transaction) =>
+		tx.moveCall({
+			package: packageAddress,
+			module: 'account',
+			function: 'epoch',
+			arguments: normalizeMoveArguments(options.arguments, argumentsTypes, parameterNames),
+		});
+}
 export interface InactiveStakeArguments {
 	self: RawTransactionArgument<string>;
 }

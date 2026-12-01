@@ -4427,7 +4427,15 @@ export type Query = {
    */
   type?: Maybe<MoveType>;
   /**
-   * Verify a zkLogin signature os from the given `author`.
+   * Verify a signature is from the given `author`.
+   *
+   * Accepts plain key signatures (Ed25519, Secp256k1, Secp256r1), zkLogin signatures, and multisig signatures whose members are plain keys or zkLogin. A multisig passes when its public key hashes to `author` and its member signatures meet the threshold. Legacy multisig and passkey signatures are refused.
+   */
+  verifySignature: SignatureVerifyResult;
+  /**
+   * Deprecated: use `verifySignature`, which also accepts multisig and plain key signatures.
+   *
+   * Verify a zkLogin signature is from the given `author`.
    *
    * Returns a `ZkLoginVerifyResult` where `success` is `true` and `error` is empty if the signature is valid. If the signature is invalid, `success` is `false` and `error` contains the relevant error message.
    *
@@ -4815,6 +4823,14 @@ export type QueryTransactionsArgs = {
 
 export type QueryTypeArgs = {
   type: Scalars['String']['input'];
+};
+
+
+export type QueryVerifySignatureArgs = {
+  author: Scalars['MySoAddress']['input'];
+  bytes: Scalars['Base64']['input'];
+  intentScope: SignatureIntentScope;
+  signature: Scalars['Base64']['input'];
 };
 
 
@@ -5715,6 +5731,23 @@ export type WriteAccumulatorStorageCostTransaction = {
   _?: Maybe<Scalars['Boolean']['output']>;
 };
 
+/** Specifies how the bytes passed for signature verification are parsed. */
+export enum SignatureIntentScope {
+  /** The bytes are a personal message. */
+  PersonalMessage = 'PERSONAL_MESSAGE',
+  /** The bytes are a serialized `TransactionData`. */
+  TransactionData = 'TRANSACTION_DATA'
+}
+
+/** The result of signature verification. */
+export type SignatureVerifyResult = {
+  __typename?: 'SignatureVerifyResult';
+  /** Why the signature could not be verified, assuming the inputs are well-formed and there are no internal errors. */
+  error?: Maybe<Scalars['String']['output']>;
+  /** Whether the signature is valid for `author`. If true, `error` is empty. */
+  success?: Maybe<Scalars['Boolean']['output']>;
+};
+
 /** An enum that specifies the intent scope to be used to parse the bytes for signature verification. */
 export enum ZkLoginIntentScope {
   /** Indicates that the bytes are to be parsed as a personal message. */
@@ -5931,6 +5964,16 @@ export type ResolveTransactionQueryVariables = Exact<{
 
 
 export type ResolveTransactionQuery = { __typename?: 'Query', simulateTransaction: { __typename?: 'SimulationResult', error?: string | null, effects?: { __typename?: 'TransactionEffects', transaction?: { __typename?: 'Transaction', transactionBcs?: string | null, effects?: { __typename?: 'TransactionEffects', status?: ExecutionStatus | null, executionError?: { __typename?: 'ExecutionError', message: string, abortCode?: string | null, identifier?: string | null, constant?: string | null, sourceLineNumber?: number | null, instructionOffset?: number | null, module?: { __typename?: 'MoveModule', name: string, package?: { __typename?: 'MovePackage', address: string } | null } | null, function?: { __typename?: 'MoveFunction', name: string } | null } | null } | null } | null } | null } };
+
+export type VerifySignatureQueryVariables = Exact<{
+  bytes: Scalars['Base64']['input'];
+  signature: Scalars['Base64']['input'];
+  intentScope: SignatureIntentScope;
+  author: Scalars['MySoAddress']['input'];
+}>;
+
+
+export type VerifySignatureQuery = { __typename?: 'Query', verifySignature: { __typename?: 'SignatureVerifyResult', success?: boolean | null, error?: string | null } };
 
 export type VerifyZkLoginSignatureQueryVariables = Exact<{
   bytes: Scalars['Base64']['input'];
@@ -6719,6 +6762,19 @@ export const ResolveTransactionDocument = new TypedDocumentString(`
   }
 }
     `) as unknown as TypedDocumentString<ResolveTransactionQuery, ResolveTransactionQueryVariables>;
+export const VerifySignatureDocument = new TypedDocumentString(`
+    query verifySignature($bytes: Base64!, $signature: Base64!, $intentScope: SignatureIntentScope!, $author: MySoAddress!) {
+  verifySignature(
+    bytes: $bytes
+    signature: $signature
+    intentScope: $intentScope
+    author: $author
+  ) {
+    success
+    error
+  }
+}
+    `) as unknown as TypedDocumentString<VerifySignatureQuery, VerifySignatureQueryVariables>;
 export const VerifyZkLoginSignatureDocument = new TypedDocumentString(`
     query verifyZkLoginSignature($bytes: Base64!, $signature: Base64!, $intentScope: ZkLoginIntentScope!, $author: MySoAddress!) {
   verifyZkLoginSignature(

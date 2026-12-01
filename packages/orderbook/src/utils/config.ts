@@ -2,6 +2,7 @@
 // Copyright (c) The Social Proof Foundation, LLC.
 // SPDX-License-Identifier: Apache-2.0
 import type { MySoClientTypes } from '@socialproof/myso/client';
+import type { Transaction, TransactionArgument } from '@socialproof/myso/transactions';
 import { normalizeMySoAddress } from '@socialproof/myso/utils';
 
 import { BalanceManagerContract } from '../transactions/balanceManager.js';
@@ -14,7 +15,7 @@ import type {
 	OrderbookPackageIds,
 	OrderbookPythConfig,
 } from './constants.js';
-import { ResourceNotFoundError, ErrorMessages } from './errors.js';
+import { ConfigurationError, ResourceNotFoundError, ErrorMessages } from './errors.js';
 import {
 	localnetCoins,
 	localnetMarginPools,
@@ -114,6 +115,8 @@ export class OrderbookConfig {
 	ORDERBOOK_PACKAGE_ID: string;
 	REGISTRY_ID: string;
 	MYUSD_TREASURY_ID: string;
+	SOCIAL_PACKAGE_ID: string;
+	ECOSYSTEM_TREASURY_ID: string;
 	MARGIN_PACKAGE_ID: string;
 	MARGIN_REGISTRY_ID: string;
 	LIQUIDATION_PACKAGE_ID: string;
@@ -188,6 +191,8 @@ export class OrderbookConfig {
 		this.ORDERBOOK_PACKAGE_ID = packageIds.ORDERBOOK_PACKAGE_ID;
 		this.REGISTRY_ID = packageIds.REGISTRY_ID;
 		this.MYUSD_TREASURY_ID = packageIds.MYUSD_TREASURY_ID;
+		this.SOCIAL_PACKAGE_ID = packageIds.SOCIAL_PACKAGE_ID;
+		this.ECOSYSTEM_TREASURY_ID = packageIds.ECOSYSTEM_TREASURY_ID;
 		this.MARGIN_PACKAGE_ID = packageIds.MARGIN_PACKAGE_ID;
 		this.MARGIN_REGISTRY_ID = packageIds.MARGIN_REGISTRY_ID;
 		this.LIQUIDATION_PACKAGE_ID = packageIds.LIQUIDATION_PACKAGE_ID;
@@ -197,6 +202,25 @@ export class OrderbookConfig {
 		this.#marginPools = marginPools || defaultMarginPools;
 
 		this.balanceManager = new BalanceManagerContract(this);
+	}
+
+	/**
+	 * Pool trades, swaps and pool creation take a `FeeRecipient` that only Social can mint,
+	 * so every such transaction must first call `profile::orderbook_fee_recipient`. It
+	 * cannot be passed as a pure input. Each trade pays its non-rebated fees to the
+	 * treasury's live payout wallet in the same transaction, and one result can be borrowed
+	 * by several pool calls.
+	 */
+	feeRecipient(tx: Transaction): TransactionArgument {
+		if (/^0x0+$/.test(this.ECOSYSTEM_TREASURY_ID)) {
+			throw new ConfigurationError(
+				'ECOSYSTEM_TREASURY_ID is not set. Pass deployment.packageIds.ECOSYSTEM_TREASURY_ID.',
+			);
+		}
+		return tx.moveCall({
+			target: `${this.SOCIAL_PACKAGE_ID}::profile::orderbook_fee_recipient`,
+			arguments: [tx.object(this.ECOSYSTEM_TREASURY_ID)],
+		});
 	}
 
 	// Getters

@@ -249,4 +249,10 @@ export class MySoGraphQLClient<Queries extends Record<string, GraphQLDocument> =
 		return this.core.verifyZkLoginSignature(input);
 	}
 
+	verifySignature(
+		input: MySoClientTypes.VerifySignatureOptions,
+	): Promise<MySoClientTypes.VerifySignatureResponse> {
+		return this.core.verifySignature(input);
+	}
+
 }

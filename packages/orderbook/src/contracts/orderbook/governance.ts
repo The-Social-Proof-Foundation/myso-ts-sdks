@@ -19,6 +19,7 @@ export const Proposal = new MoveStruct({
 		taker_fee: bcs.u64(),
 		maker_fee: bcs.u64(),
 		stake_required: bcs.u64(),
+		maker_rebate_share: bcs.u64(),
 		votes: bcs.u64(),
 	},
 });
@@ -46,8 +47,10 @@ export const Governance = new MoveStruct({
 export const TradeParamsUpdateEvent = new MoveStruct({
 	name: `${$moduleName}::TradeParamsUpdateEvent`,
 	fields: {
+		pool_id: bcs.Address,
 		taker_fee: bcs.u64(),
 		maker_fee: bcs.u64(),
 		stake_required: bcs.u64(),
+		maker_rebate_share: bcs.u64(),
 	},
 });

@@ -2,6 +2,7 @@
  * THIS FILE IS GENERATED AND SHOULD NOT BE MANUALLY MODIFIED *
  **************************************************************/
 import { type Transaction } from '@socialproof/myso/transactions';
+import { normalizeMoveArguments, type RawTransactionArgument } from '../utils/index.js';
 export interface CurrentVersionOptions {
 	package?: string;
 	arguments?: [];
@@ -275,17 +276,30 @@ export function maxPrice(options: MaxPriceOptions = {}) {
 			function: 'max_price',
 		});
 }
-export interface PhaseOutEpochsOptions {
+export interface DefaultMakerRebateShareOptions {
 	package?: string;
 	arguments?: [];
 }
-export function phaseOutEpochs(options: PhaseOutEpochsOptions = {}) {
+export function defaultMakerRebateShare(options: DefaultMakerRebateShareOptions = {}) {
 	const packageAddress = options.package ?? '@orderbook/core';
 	return (tx: Transaction) =>
 		tx.moveCall({
 			package: packageAddress,
 			module: 'constants',
-			function: 'phase_out_epochs',
+			function: 'default_maker_rebate_share',
+		});
+}
+export interface AutoSettleMakersOptions {
+	package?: string;
+	arguments?: [];
+}
+export function autoSettleMakers(options: AutoSettleMakersOptions = {}) {
+	const packageAddress = options.package ?? '@orderbook/core';
+	return (tx: Transaction) =>
+		tx.moveCall({
+			package: packageAddress,
+			module: 'constants',
+			function: 'auto_settle_makers',
 		});
 }
 export interface DefaultStakeRequiredOptions {
@@ -314,13 +328,12 @@ export function half(options: HalfOptions = {}) {
 			function: 'half',
 		});
 }
-export interface FeeIsMySoOptions {
+export interface FeeIsMysoOptions {
 	package?: string;
 	arguments?: [];
 }
-export function feeIsMySo(options: FeeIsMySoOptions = {}) {
+export function feeIsMyso(options: FeeIsMysoOptions = {}) {
 	const packageAddress = options.package ?? '@orderbook/core';
-	// Fees are settled in MYSO; Move entry name remains `fee_is_myso` until the package is upgraded.
 	return (tx: Transaction) =>
 		tx.moveCall({
 			package: packageAddress,
@@ -328,11 +341,76 @@ export function feeIsMySo(options: FeeIsMySoOptions = {}) {
 			function: 'fee_is_myso',
 		});
 }
-export interface MySoUnitOptions {
+export interface FeeAssetMysoOptions {
 	package?: string;
 	arguments?: [];
 }
-export function mysoUnit(options: MySoUnitOptions = {}) {
+export function feeAssetMyso(options: FeeAssetMysoOptions = {}) {
+	const packageAddress = options.package ?? '@orderbook/core';
+	return (tx: Transaction) =>
+		tx.moveCall({
+			package: packageAddress,
+			module: 'constants',
+			function: 'fee_asset_myso',
+		});
+}
+export interface FeeAssetBaseOptions {
+	package?: string;
+	arguments?: [];
+}
+export function feeAssetBase(options: FeeAssetBaseOptions = {}) {
+	const packageAddress = options.package ?? '@orderbook/core';
+	return (tx: Transaction) =>
+		tx.moveCall({
+			package: packageAddress,
+			module: 'constants',
+			function: 'fee_asset_base',
+		});
+}
+export interface FeeAssetQuoteOptions {
+	package?: string;
+	arguments?: [];
+}
+export function feeAssetQuote(options: FeeAssetQuoteOptions = {}) {
+	const packageAddress = options.package ?? '@orderbook/core';
+	return (tx: Transaction) =>
+		tx.moveCall({
+			package: packageAddress,
+			module: 'constants',
+			function: 'fee_asset_quote',
+		});
+}
+export interface FeeAssetArguments {
+	payWithMyso: RawTransactionArgument<boolean>;
+	receivesBase: RawTransactionArgument<boolean>;
+}
+export interface FeeAssetOptions {
+	package?: string;
+	arguments:
+		| FeeAssetArguments
+		| [payWithMyso: RawTransactionArgument<boolean>, receivesBase: RawTransactionArgument<boolean>];
+}
+/**
+ * `0` native MYSO, `1` base, `2` quote. `receives_base` is true when this order is
+ * a bid.
+ */
+export function feeAsset(options: FeeAssetOptions) {
+	const packageAddress = options.package ?? '@orderbook/core';
+	const argumentsTypes = ['bool', 'bool'] satisfies (string | null)[];
+	const parameterNames = ['payWithMyso', 'receivesBase'];
+	return (tx: Transaction) =>
+		tx.moveCall({
+			package: packageAddress,
+			module: 'constants',
+			function: 'fee_asset',
+			arguments: normalizeMoveArguments(options.arguments, argumentsTypes, parameterNames),
+		});
+}
+export interface MysoUnitOptions {
+	package?: string;
+	arguments?: [];
+}
+export function mysoUnit(options: MysoUnitOptions = {}) {
 	const packageAddress = options.package ?? '@orderbook/core';
 	return (tx: Transaction) =>
 		tx.moveCall({

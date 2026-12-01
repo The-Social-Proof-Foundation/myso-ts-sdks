@@ -3,6 +3,35 @@
  **************************************************************/
 import { type Transaction } from '@socialproof/myso/transactions';
 import { normalizeMoveArguments, type RawTransactionArgument } from '../utils/index.js';
+export interface ReceivedAssetFeeArguments {
+	output: RawTransactionArgument<number | bigint>;
+	feeRate: RawTransactionArgument<number | bigint>;
+}
+export interface ReceivedAssetFeeOptions {
+	package?: string;
+	arguments:
+		| ReceivedAssetFeeArguments
+		| [
+				output: RawTransactionArgument<number | bigint>,
+				feeRate: RawTransactionArgument<number | bigint>,
+		  ];
+}
+/**
+ * Fee taken from received output: `output * fee_rate * 1.25`, rounding down at
+ * each step.
+ */
+export function receivedAssetFee(options: ReceivedAssetFeeOptions) {
+	const packageAddress = options.package ?? '@orderbook/core';
+	const argumentsTypes = ['u64', 'u64'] satisfies (string | null)[];
+	const parameterNames = ['output', 'feeRate'];
+	return (tx: Transaction) =>
+		tx.moveCall({
+			package: packageAddress,
+			module: 'math',
+			function: 'received_asset_fee',
+			arguments: normalizeMoveArguments(options.arguments, argumentsTypes, parameterNames),
+		});
+}
 export interface MulArguments {
 	x: RawTransactionArgument<number | bigint>;
 	y: RawTransactionArgument<number | bigint>;

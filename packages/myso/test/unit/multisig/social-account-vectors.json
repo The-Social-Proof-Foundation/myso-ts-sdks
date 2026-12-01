@@ -1,0 +1,22 @@
+{
+	"description": "Social account address vectors. Address = BLAKE2b-256(0x03 || threshold u16 LE || per member: flag || key || weight u8). Members: zkLogin (index 0), Ed25519 phrase key (index 1), weights 1, threshold 1. Shared with myso-swift-kit; every platform must match.",
+	"phrase": {
+		"mnemonic": "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about",
+		"derivationPath": "m/44'/6976'/0'/0'/0'",
+		"publicKeyHex": "656bc488c55e1264da1112f803da8e0a8f3b9988a9fdaa0c6fde7f5caa811c35",
+		"address": "0xf88207df089355ea71e04f6f6fb0b8c7ca7c21c8fc1c29562a75ac23db1186c3"
+	},
+	"accounts": [
+		{
+			"iss": "https://accounts.google.com",
+			"addressSeed": "13322897930163218532266430409510394316985274769125667290600321564259466511711",
+			"multisigPublicKeyHex": "02033c1b68747470733a2f2f6163636f756e74732e676f6f676c652e636f6d1d747e3579b5351c1861c5577041701c9583ad29d2d7826b4ed499020896855f0100656bc488c55e1264da1112f803da8e0a8f3b9988a9fdaa0c6fde7f5caa811c35010100",
+			"address": "0xb29a3a15f189ee65ac7d500827338e7191247762da96c9d8411f735c3fb8ebbc"
+		},
+		{
+			"iss": "https://appleid.apple.com",
+			"addressSeed": "1",
+			"address": "0xb42e2bf9b8b1a4513f5994e741be0f322c113a809e564aac920c0ebd91310e73"
+		}
+	]
+}

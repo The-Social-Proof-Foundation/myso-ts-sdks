@@ -539,6 +539,12 @@ export class JSONRpcCoreClient extends CoreClient {
 		};
 	}
 
+	async verifySignature(
+		_options: MySoClientTypes.VerifySignatureOptions,
+	): Promise<MySoClientTypes.VerifySignatureResponse> {
+		throw new Error('verifySignature is not available over JSON-RPC; use the GraphQL or gRPC client');
+	}
+
 	resolveTransactionPlugin() {
 		return coreClientResolveTransactionPlugin;
 	}

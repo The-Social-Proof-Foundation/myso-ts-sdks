@@ -592,9 +592,16 @@ export class GrpcCoreClient extends CoreClient {
 		};
 	}
 
-	async verifyZkLoginSignature(
+	verifyZkLoginSignature(
 		options: MySoClientTypes.VerifyZkLoginSignatureOptions,
 	): Promise<MySoClientTypes.ZkLoginVerifyResponse> {
+		return this.verifySignature(options);
+	}
+
+	// The fullnode's SignatureVerificationService accepts any user signature, multisig included.
+	async verifySignature(
+		options: MySoClientTypes.VerifySignatureOptions,
+	): Promise<MySoClientTypes.VerifySignatureResponse> {
 		const messageBytes = fromBase64(options.bytes);
 
 		// For PersonalMessage, the server expects BCS-encoded vector<u8>

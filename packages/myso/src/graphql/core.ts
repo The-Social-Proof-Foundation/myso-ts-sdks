@@ -31,6 +31,8 @@ import {
 	MultiGetObjectsDocument,
 	ResolveTransactionDocument,
 	SimulateTransactionDocument,
+	SignatureIntentScope,
+	VerifySignatureDocument,
 	VerifyZkLoginSignatureDocument,
 	ZkLoginIntentScope,
 } from './generated/queries.js';
@@ -618,6 +620,33 @@ export class GraphQLCoreClient extends CoreClient {
 				},
 			},
 			(result) => result.verifyZkLoginSignature,
+		);
+
+		return {
+			success: result.success ?? false,
+			errors: result.error ? [result.error] : [],
+		};
+	}
+
+	async verifySignature(
+		options: MySoClientTypes.VerifySignatureOptions,
+	): Promise<MySoClientTypes.VerifySignatureResponse> {
+		const intentScope =
+			options.intentScope === 'TransactionData'
+				? SignatureIntentScope.TransactionData
+				: SignatureIntentScope.PersonalMessage;
+
+		const result = await this.#graphqlQuery(
+			{
+				query: VerifySignatureDocument,
+				variables: {
+					bytes: options.bytes,
+					signature: options.signature,
+					intentScope,
+					author: options.address,
+				},
+			},
+			(result) => result.verifySignature,
 		);
 
 		return {

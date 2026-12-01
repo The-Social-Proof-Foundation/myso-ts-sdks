@@ -19,7 +19,7 @@ import { generateNonce, generateState } from './pkce.js';
 import { getPopupFeatures } from './popup-utils.js';
 import { fetchRequestId } from './exchange.js';
 import type { Session } from './types.js';
-import { resolveOAuthSubForSession } from './session-build.js';
+import { accountFieldsForSession, resolveOAuthSubForSession } from './session-build.js';
 
 /** Get return_origin from redirectUri (e.g. https://dripdrop.social/auth/callback -> https://dripdrop.social) */
 function getReturnOrigin(redirectUri: string): string {
@@ -173,6 +173,10 @@ export async function openAuthPopup(options: OpenPopupOptions): Promise<Session>
 					user,
 					expires_at: expiresAt,
 					...(msg.salt && { salt: msg.salt }),
+					...accountFieldsForSession(user, {
+						sessionAccessToken: msg.session_access_token,
+						needsAccount: msg.needsAccount,
+					}),
 				};
 				// Backend success after Create/Import also sends mnemonic/privateKey; invoke callback if provided
 				if (onWalletCredentials && (msg.mnemonic ?? msg.privateKey) && user.address) {

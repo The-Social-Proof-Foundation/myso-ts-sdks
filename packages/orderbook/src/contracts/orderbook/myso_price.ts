@@ -3,7 +3,7 @@
  **************************************************************/
 
 /**
- * MySo price module. This module maintains the conversion rate between MySo and
+ * MYSO price module. This module maintains the conversion rate between MYSO and
  * the base and quote assets.
  */
 
@@ -11,6 +11,13 @@ import { MoveStruct, normalizeMoveArguments, type RawTransactionArgument } from 
 import { bcs } from '@socialproof/myso/bcs';
 import { type Transaction } from '@socialproof/myso/transactions';
 const $moduleName = '@orderbook/core::myso_price';
+export const OrderMySoPrice = new MoveStruct({
+	name: `${$moduleName}::OrderMySoPrice`,
+	fields: {
+		asset_is_base: bcs.bool(),
+		myso_per_asset: bcs.u64(),
+	},
+});
 export const Price = new MoveStruct({
 	name: `${$moduleName}::Price`,
 	fields: {
@@ -37,13 +44,6 @@ export const MySoPrice = new MoveStruct({
 		cumulative_quote: bcs.u64(),
 	},
 });
-export const OrderMySoPrice = new MoveStruct({
-	name: `${$moduleName}::OrderMySoPrice`,
-	fields: {
-		asset_is_base: bcs.bool(),
-		myso_per_asset: bcs.u64(),
-	},
-});
 export interface AssetIsBaseArguments {
 	self: RawTransactionArgument<string>;
 }
@@ -63,14 +63,14 @@ export function assetIsBase(options: AssetIsBaseOptions) {
 			arguments: normalizeMoveArguments(options.arguments, argumentsTypes, parameterNames),
 		});
 }
-export interface MySoPerAssetArguments {
+export interface MysoPerAssetArguments {
 	self: RawTransactionArgument<string>;
 }
-export interface MySoPerAssetOptions {
+export interface MysoPerAssetOptions {
 	package?: string;
-	arguments: MySoPerAssetArguments | [self: RawTransactionArgument<string>];
+	arguments: MysoPerAssetArguments | [self: RawTransactionArgument<string>];
 }
-export function mySoPerAsset(options: MySoPerAssetOptions) {
+export function mysoPerAsset(options: MysoPerAssetOptions) {
 	const packageAddress = options.package ?? '@orderbook/core';
 	const argumentsTypes = [null] satisfies (string | null)[];
 	const parameterNames = ['self'];

@@ -1,0 +1,11 @@
+query verifySignature(
+	$bytes: Base64!
+	$signature: Base64!
+	$intentScope: SignatureIntentScope!
+	$author: MySoAddress!
+) {
+	verifySignature(bytes: $bytes, signature: $signature, intentScope: $intentScope, author: $author) {
+		success
+		error
+	}
+}

@@ -56,6 +56,7 @@ export class OrderbookAdminContract {
 			target: `${this.#config.ORDERBOOK_PACKAGE_ID}::pool::create_pool_admin`,
 			arguments: [
 				tx.object(this.#config.REGISTRY_ID), // registry_id
+				this.#config.feeRecipient(tx),
 				tx.pure.u64(adjustedTickSize), // adjusted tick_size
 				tx.pure.u64(adjustedLotSize), // adjusted lot_size
 				tx.pure.u64(adjustedMinSize), // adjusted min_size
@@ -134,22 +135,6 @@ export class OrderbookAdminContract {
 			arguments: [
 				tx.object(this.#config.REGISTRY_ID),
 				tx.pure.u64(version),
-				tx.object(this.#adminCap()),
-			],
-		});
-	};
-
-	/**
-	 * @description Sets the treasury address where pool creation fees will be sent
-	 * @param {string} treasuryAddress The treasury address
-	 * @returns A function that takes a Transaction object
-	 */
-	setTreasuryAddress = (treasuryAddress: string) => (tx: Transaction) => {
-		tx.moveCall({
-			target: `${this.#config.ORDERBOOK_PACKAGE_ID}::registry::set_treasury_address`,
-			arguments: [
-				tx.object(this.#config.REGISTRY_ID),
-				tx.pure.address(treasuryAddress),
 				tx.object(this.#adminCap()),
 			],
 		});

@@ -486,6 +486,23 @@ export namespace MySoClientTypes {
 		) => Promise<ZkLoginVerifyResponse>;
 	}
 
+	/** Plain key, zkLogin, or multisig (members plain or zkLogin) signature. */
+	export interface VerifySignatureOptions extends CoreClientMethodOptions {
+		bytes: string;
+		signature: string;
+		intentScope: 'TransactionData' | 'PersonalMessage';
+		address: string;
+	}
+
+	export interface VerifySignatureResponse {
+		success: boolean;
+		errors: string[];
+	}
+
+	export interface TransportMethods {
+		verifySignature: (options: VerifySignatureOptions) => Promise<VerifySignatureResponse>;
+	}
+
 	/** MVR methods */
 
 	export interface TransportMethods {

@@ -20,6 +20,7 @@ import { generateState, generateNonce } from './pkce.js';
 import { SessionRevokedError } from './errors.js';
 import { WALLET_ONLY_ACCESS_TOKEN } from './types.js';
 import {
+	accountFieldsForSession,
 	parseJwtPayload,
 	resolveIdTokenFromCallback,
 	resolveOAuthSubForSession,
@@ -193,6 +194,9 @@ export function createAuth(config: MySocialAuthConfig): MySocialAuth {
 				refreshed.user && Object.keys(refreshed.user).length > 0 ? refreshed.user : existing.user,
 			sub: refreshed.sub || existing.sub,
 			session_access_token: refreshed.session_access_token ?? existing.session_access_token,
+			accountAddress: refreshed.accountAddress ?? existing.accountAddress,
+			accountKind: refreshed.accountKind ?? existing.accountKind,
+			needsAccount: refreshed.accountAddress || existing.accountAddress ? undefined : existing.needsAccount,
 		};
 	}
 
@@ -431,6 +435,11 @@ export function createAuth(config: MySocialAuthConfig): MySocialAuth {
 				user,
 				expires_at: expiresAt,
 				...(salt && { salt }),
+				...accountFieldsForSession(user, {
+					sessionAccessToken: sessionAccessToken ?? undefined,
+					needsAccount:
+						(parsed.searchParams.get('needsAccount') ?? hashParams.get('needsAccount')) === 'true',
+				}),
 			};
 
 			await saveSession(session);

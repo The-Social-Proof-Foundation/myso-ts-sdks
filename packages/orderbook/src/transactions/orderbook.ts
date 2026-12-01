@@ -69,6 +69,7 @@ export class OrderbookContract {
 			target: `${this.#config.ORDERBOOK_PACKAGE_ID}::pool::place_limit_order`,
 			arguments: [
 				tx.object(pool.address),
+				this.#config.feeRecipient(tx),
 				tx.object(balanceManager.address),
 				tradeProof,
 				tx.pure.u64(clientOrderId),
@@ -113,6 +114,7 @@ export class OrderbookContract {
 			target: `${this.#config.ORDERBOOK_PACKAGE_ID}::pool::place_market_order`,
 			arguments: [
 				tx.object(pool.address),
+				this.#config.feeRecipient(tx),
 				tx.object(balanceManager.address),
 				tradeProof,
 				tx.pure.u64(clientOrderId),
@@ -618,6 +620,7 @@ export class OrderbookContract {
 			target: `${this.#config.ORDERBOOK_PACKAGE_ID}::pool::swap_exact_base_for_quote`,
 			arguments: [
 				tx.object(pool.address),
+				this.#config.feeRecipient(tx),
 				baseCoinInput,
 				mysoCoin,
 				tx.pure.u64(minQuoteInput),
@@ -666,6 +669,7 @@ export class OrderbookContract {
 			target: `${this.#config.ORDERBOOK_PACKAGE_ID}::pool::swap_exact_quote_for_base`,
 			arguments: [
 				tx.object(pool.address),
+				this.#config.feeRecipient(tx),
 				quoteCoinInput,
 				mysoCoin,
 				tx.pure.u64(minBaseInput),
@@ -687,8 +691,17 @@ export class OrderbookContract {
 		tx.setGasBudgetIfNotSet(GAS_BUDGET);
 		tx.setSenderIfNotSet(this.#config.address);
 
-		const { poolKey, amount, mysoAmount, minOut, baseCoin, quoteCoin, mysoCoin, isBaseToCoin, payWithMySo } =
-			params;
+		const {
+			poolKey,
+			amount,
+			mysoAmount,
+			minOut,
+			baseCoin,
+			quoteCoin,
+			mysoCoin,
+			isBaseToCoin,
+			payWithMySo,
+		} = params;
 
 		const pool = this.#config.getPool(poolKey);
 		const mysoCoinType = this.#config.getCoin('MYSO').type;
@@ -723,6 +736,7 @@ export class OrderbookContract {
 			target: `${this.#config.ORDERBOOK_PACKAGE_ID}::pool::swap_exact_quantity`,
 			arguments: [
 				tx.object(pool.address),
+				this.#config.feeRecipient(tx),
 				baseCoinInput,
 				quoteCoinInput,
 				mysoCoinInput,
@@ -772,6 +786,7 @@ export class OrderbookContract {
 			target: `${this.#config.ORDERBOOK_PACKAGE_ID}::pool::swap_exact_base_for_quote_with_manager`,
 			arguments: [
 				tx.object(pool.address),
+				this.#config.feeRecipient(tx),
 				tx.object(balanceManager.address),
 				tx.object(tradeCap),
 				tx.object(depositCap),
@@ -823,6 +838,7 @@ export class OrderbookContract {
 			target: `${this.#config.ORDERBOOK_PACKAGE_ID}::pool::swap_exact_quote_for_base_with_manager`,
 			arguments: [
 				tx.object(pool.address),
+				this.#config.feeRecipient(tx),
 				tx.object(balanceManager.address),
 				tx.object(tradeCap),
 				tx.object(depositCap),
@@ -886,19 +902,20 @@ export class OrderbookContract {
 			);
 
 			const [baseCoinResult, quoteCoinResult] = tx.moveCall({
-			target: `${this.#config.ORDERBOOK_PACKAGE_ID}::pool::swap_exact_quantity_with_manager`,
-			arguments: [
-				tx.object(pool.address),
-				tx.object(balanceManager.address),
-				tx.object(tradeCap),
-				tx.object(depositCap),
-				tx.object(withdrawCap),
-				baseCoinInput,
-				quoteCoinInput,
-				tx.pure.u64(minOutInput),
-				tx.pure.bool(payWithMySo),
-				tx.object.clock(),
-			],
+				target: `${this.#config.ORDERBOOK_PACKAGE_ID}::pool::swap_exact_quantity_with_manager`,
+				arguments: [
+					tx.object(pool.address),
+					this.#config.feeRecipient(tx),
+					tx.object(balanceManager.address),
+					tx.object(tradeCap),
+					tx.object(depositCap),
+					tx.object(withdrawCap),
+					baseCoinInput,
+					quoteCoinInput,
+					tx.pure.u64(minOutInput),
+					tx.pure.bool(payWithMySo),
+					tx.object.clock(),
+				],
 				typeArguments: [baseCoinType.type, quoteCoinType.type],
 			});
 
@@ -935,6 +952,7 @@ export class OrderbookContract {
 			target: `${this.#config.ORDERBOOK_PACKAGE_ID}::pool::create_permissionless_pool`,
 			arguments: [
 				tx.object(this.#config.REGISTRY_ID), // registry_id
+				this.#config.feeRecipient(tx),
 				tx.pure.u64(adjustedTickSize), // adjusted tick_size
 				tx.pure.u64(adjustedLotSize), // adjusted lot_size
 				tx.pure.u64(adjustedMinSize), // adjusted min_size
@@ -1149,7 +1167,12 @@ export class OrderbookContract {
 	 * @returns A function that takes a Transaction object
 	 */
 	getBaseQuantityIn =
-		(poolKey: string, balanceManagerKey: string, targetQuoteQuantity: number, payWithMySo: boolean) =>
+		(
+			poolKey: string,
+			balanceManagerKey: string,
+			targetQuoteQuantity: number,
+			payWithMySo: boolean,
+		) =>
 		(tx: Transaction) => {
 			const pool = this.#config.getPool(poolKey);
 			const manager = this.#config.getBalanceManager(balanceManagerKey);
@@ -1177,7 +1200,12 @@ export class OrderbookContract {
 	 * @returns A function that takes a Transaction object
 	 */
 	getQuoteQuantityIn =
-		(poolKey: string, balanceManagerKey: string, targetBaseQuantity: number, payWithMySo: boolean) =>
+		(
+			poolKey: string,
+			balanceManagerKey: string,
+			targetBaseQuantity: number,
+			payWithMySo: boolean,
+		) =>
 		(tx: Transaction) => {
 			const pool = this.#config.getPool(poolKey);
 			const manager = this.#config.getBalanceManager(balanceManagerKey);
@@ -1417,24 +1445,21 @@ export class OrderbookContract {
 			});
 		};
 
-	accrueUnrebatedFees = (poolKey: string) => (tx: Transaction) => {
-		const pool = this.#config.getPool(poolKey);
-		const baseCoin = this.#config.getCoin(pool.baseCoin);
-		const quoteCoin = this.#config.getCoin(pool.quoteCoin);
-		tx.moveCall({
-			target: `${this.#config.ORDERBOOK_PACKAGE_ID}::pool::accrue_unrebated_fees`,
-			arguments: [tx.object(pool.address), tx.object(this.#config.REGISTRY_ID)],
-			typeArguments: [baseCoin.type, quoteCoin.type],
-		});
-	};
-
-	/** Returns the withdrawn coin. The caller decides where it goes. */
-	withdrawAccrued =
-		(adminCapId: string, coinType: string, amount: bigint | number) => (tx: Transaction) => {
-			return tx.moveCall({
-				target: `${this.#config.ORDERBOOK_PACKAGE_ID}::registry::withdraw_accrued`,
-				arguments: [tx.object(this.#config.REGISTRY_ID), tx.object(adminCapId), tx.pure.u64(amount)],
-				typeArguments: [coinType],
+	/**
+	 * Credits up to `maxMakers` queued closed-epoch maker rebates, e.g. for an idle pool.
+	 * Trades already do a few of these and pay the ecosystem wallet directly, so this
+	 * moves no funds and needs no fee route.
+	 */
+	finalizeMakerRebates =
+		(poolKey: string, maxMakers: bigint | number = 100) =>
+		(tx: Transaction) => {
+			const pool = this.#config.getPool(poolKey);
+			const baseCoin = this.#config.getCoin(pool.baseCoin);
+			const quoteCoin = this.#config.getCoin(pool.quoteCoin);
+			tx.moveCall({
+				target: `${this.#config.ORDERBOOK_PACKAGE_ID}::pool::finalize_maker_rebates`,
+				arguments: [tx.object(pool.address), tx.pure.u64(maxMakers)],
+				typeArguments: [baseCoin.type, quoteCoin.type],
 			});
 		};
 
@@ -1466,37 +1491,6 @@ export class OrderbookContract {
 					tx.object.clock(),
 				],
 				typeArguments: [baseCoin.type, quoteCoin.type],
-			});
-		};
-
-	/**
-	 * Social package address is the framework id `0x50c1`, not a genesis object.
-	 * The ecosystem treasury object id is supplied by the caller.
-	 */
-	forwardAccruedToEcosystem =
-		(ecosystemId: string, adminCapId: string, coinType: string, amount: bigint | number) =>
-		(tx: Transaction) => {
-			tx.moveCall({
-				target: `0x50c1::bootstrap::forward_accrued_to_ecosystem`,
-				arguments: [
-					tx.object(this.#config.REGISTRY_ID),
-					tx.object(ecosystemId),
-					tx.object(adminCapId),
-					tx.pure.u64(amount),
-				],
-				typeArguments: [coinType],
-			});
-		};
-
-	syncOrderbookCreationFeeRecipient =
-		(ecosystemId: string, adminCapId: string) => (tx: Transaction) => {
-			tx.moveCall({
-				target: `0x50c1::bootstrap::sync_orderbook_creation_fee_recipient`,
-				arguments: [
-					tx.object(this.#config.REGISTRY_ID),
-					tx.object(ecosystemId),
-					tx.object(adminCapId),
-				],
 			});
 		};
 }

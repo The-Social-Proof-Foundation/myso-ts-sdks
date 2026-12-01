@@ -115,6 +115,14 @@ export abstract class CoreClient extends BaseClient implements MySoClientTypes.T
 		options: MySoClientTypes.VerifyZkLoginSignatureOptions,
 	): Promise<MySoClientTypes.ZkLoginVerifyResponse>;
 
+	/**
+	 * Verify a plain key, zkLogin, or multisig signature for `address` (social accounts are a
+	 * multisig with a zkLogin member). Not available over JSON-RPC.
+	 */
+	abstract verifySignature(
+		options: MySoClientTypes.VerifySignatureOptions,
+	): Promise<MySoClientTypes.VerifySignatureResponse>;
+
 	abstract getMoveFunction(
 		options: MySoClientTypes.GetMoveFunctionOptions,
 	): Promise<MySoClientTypes.GetMoveFunctionResponse>;

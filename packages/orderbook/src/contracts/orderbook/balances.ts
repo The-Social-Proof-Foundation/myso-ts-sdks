@@ -3,8 +3,8 @@
  **************************************************************/
 
 /**
- * `Balances` represents the three assets that make up a pool: base, quote, and MYSO.
- * Whenever funds are moved, they are moved in the form of `Balances`.
+ * `Balances` represents the three assets that make up a pool: base, quote, and
+ * myso. Whenever funds are moved, they are moved in the form of `Balances`.
  */
 
 import { MoveStruct } from '../utils/index.js';

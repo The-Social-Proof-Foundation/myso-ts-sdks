@@ -88,7 +88,7 @@ describe('orderbook SDK matches current contracts', () => {
 	it('serializes fee layouts in Move field order', () => {
 		expect(balances).toContain('myso: bcs.u64()');
 		expect(balances).not.toContain('myusd:');
-		expect(history).toContain('unrebated_fees: balances.Balances');
+		expect(history).not.toContain('unrebated_fees');
 		expect(history).not.toContain('balance_to_burn');
 		expect(fill).toContain('taker_fee_is_myso: bcs.bool()');
 		expect(fill).toContain('taker_fee_asset: bcs.u8()');
@@ -108,20 +108,63 @@ describe('orderbook SDK matches current contracts', () => {
 		}
 	});
 
-	it('exposes treasury helpers without transferring a withdrawal', () => {
-		expect(tx).toContain('::pool::accrue_unrebated_fees');
-		expect(tx).toContain('::registry::withdraw_accrued');
-		expect(tx).toContain('0x50c1::bootstrap::forward_accrued_to_ecosystem');
-		expect(tx).toContain('0x50c1::bootstrap::sync_orderbook_creation_fee_recipient');
-		expect(tx).toContain('::pool::quote_swap');
+	it('passes the Social FeeRecipient as the second argument of every fee-charging call', () => {
+		const feeCalls = [
+			'place_limit_order',
+			'place_market_order',
+			'swap_exact_base_for_quote',
+			'swap_exact_quote_for_base',
+			'swap_exact_quantity',
+			'swap_exact_base_for_quote_with_manager',
+			'swap_exact_quote_for_base_with_manager',
+			'swap_exact_quantity_with_manager',
+			'create_permissionless_pool',
+			'create_pool_admin',
+		];
+		const admin = read('src/transactions/orderbookAdmin.ts');
+		for (const fn of feeCalls) {
+			const at = poolBindings.indexOf(`function: '${fn}'`);
+			const names = poolBindings.slice(poolBindings.lastIndexOf('parameterNames', at), at);
+			expect(names).toMatch(/\[\s*'\w+',\s*'feeRoute'/);
+
+			const source = fn === 'create_pool_admin' ? admin : tx;
+			const call = source.indexOf(`::pool::${fn}\``);
+			expect(call).toBeGreaterThan(-1);
+			const open = source.indexOf('arguments: [', call) + 'arguments: ['.length;
+			const args = source
+				.slice(open, source.indexOf(']', open))
+				.replace(/\/\/[^\n]*/g, '')
+				.split(',')
+				.map((a) => a.trim())
+				.filter(Boolean);
+			expect(args[1]).toBe('this.#config.feeRecipient(tx)');
+		}
+		const config = read('src/utils/config.ts');
+		expect(config).toContain('::profile::orderbook_fee_recipient');
+		expect(config).toContain('ECOSYSTEM_TREASURY_ID');
+	});
+
+	it('settles fees on-chain with no registry treasury or sync calls', () => {
+		expect(tx).toContain('::pool::finalize_maker_rebates');
+		expect(tx).not.toContain('accrue_unrebated_fees');
+		expect(tx).not.toContain('forward_received_coin');
+		expect(poolBindings).toContain("function: 'finalize_maker_rebates'");
+		expect(poolBindings).not.toContain("function: 'accrue_unrebated_fees'");
+		expect(poolBindings).toContain("'maxMakers'");
+		const registry = read('src/contracts/orderbook/registry.ts');
+		const admin = read('src/transactions/orderbookAdmin.ts');
+		for (const removed of [
+			'withdraw_accrued',
+			'set_treasury_address',
+			'forward_accrued_to_ecosystem',
+			'sync_orderbook_creation_fee_recipient',
+		]) {
+			expect([tx, registry, admin].join('\n')).not.toContain(removed);
+		}
 		expect(poolBindings).toContain("function: 'quote_swap'");
-		expect(poolBindings).toContain("function: 'accrue_unrebated_fees'");
-		expect(read('src/contracts/orderbook/registry.ts')).toContain("function: 'withdraw_accrued'");
 		expect(read('src/contracts/orderbook/order.ts')).toContain("function: 'fee_is_myso'");
 		expect(read('src/contracts/orderbook/order.ts')).not.toContain("function: 'fee_is_deep'");
 		expect(read('src/client.ts')).toContain('async quoteSwap(');
 		expect(read('src/client.ts')).toContain('TradeQuote.parse');
-		const withdraw = tx.slice(tx.indexOf('withdrawAccrued'));
-		expect(withdraw.indexOf('transferObjects')).toBe(-1);
 	});
 });

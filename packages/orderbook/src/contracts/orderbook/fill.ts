@@ -241,14 +241,14 @@ export function makerEpoch(options: MakerEpochOptions) {
 			arguments: normalizeMoveArguments(options.arguments, argumentsTypes, parameterNames),
 		});
 }
-export interface MakerMySoPriceArguments {
+export interface MakerMysoPriceArguments {
 	self: RawTransactionArgument<string>;
 }
-export interface MakerMySoPriceOptions {
+export interface MakerMysoPriceOptions {
 	package?: string;
-	arguments: MakerMySoPriceArguments | [self: RawTransactionArgument<string>];
+	arguments: MakerMysoPriceArguments | [self: RawTransactionArgument<string>];
 }
-export function makerMySoPrice(options: MakerMySoPriceOptions) {
+export function makerMysoPrice(options: MakerMysoPriceOptions) {
 	const packageAddress = options.package ?? '@orderbook/core';
 	const argumentsTypes = [null] satisfies (string | null)[];
 	const parameterNames = ['self'];
@@ -279,14 +279,14 @@ export function takerFee(options: TakerFeeOptions) {
 			arguments: normalizeMoveArguments(options.arguments, argumentsTypes, parameterNames),
 		});
 }
-export interface TakerFeeIsMySoArguments {
+export interface TakerFeeIsMysoArguments {
 	self: RawTransactionArgument<string>;
 }
-export interface TakerFeeIsMySoOptions {
+export interface TakerFeeIsMysoOptions {
 	package?: string;
-	arguments: TakerFeeIsMySoArguments | [self: RawTransactionArgument<string>];
+	arguments: TakerFeeIsMysoArguments | [self: RawTransactionArgument<string>];
 }
-export function takerFeeIsMySo(options: TakerFeeIsMySoOptions) {
+export function takerFeeIsMyso(options: TakerFeeIsMysoOptions) {
 	const packageAddress = options.package ?? '@orderbook/core';
 	const argumentsTypes = [null] satisfies (string | null)[];
 	const parameterNames = ['self'];
@@ -317,14 +317,14 @@ export function makerFee(options: MakerFeeOptions) {
 			arguments: normalizeMoveArguments(options.arguments, argumentsTypes, parameterNames),
 		});
 }
-export interface MakerFeeIsMySoArguments {
+export interface MakerFeeIsMysoArguments {
 	self: RawTransactionArgument<string>;
 }
-export interface MakerFeeIsMySoOptions {
+export interface MakerFeeIsMysoOptions {
 	package?: string;
-	arguments: MakerFeeIsMySoArguments | [self: RawTransactionArgument<string>];
+	arguments: MakerFeeIsMysoArguments | [self: RawTransactionArgument<string>];
 }
-export function makerFeeIsMySo(options: MakerFeeIsMySoOptions) {
+export function makerFeeIsMyso(options: MakerFeeIsMysoOptions) {
 	const packageAddress = options.package ?? '@orderbook/core';
 	const argumentsTypes = [null] satisfies (string | null)[];
 	const parameterNames = ['self'];
@@ -333,6 +333,44 @@ export function makerFeeIsMySo(options: MakerFeeIsMySoOptions) {
 			package: packageAddress,
 			module: 'fill',
 			function: 'maker_fee_is_myso',
+			arguments: normalizeMoveArguments(options.arguments, argumentsTypes, parameterNames),
+		});
+}
+export interface TakerFeeAssetArguments {
+	self: RawTransactionArgument<string>;
+}
+export interface TakerFeeAssetOptions {
+	package?: string;
+	arguments: TakerFeeAssetArguments | [self: RawTransactionArgument<string>];
+}
+export function takerFeeAsset(options: TakerFeeAssetOptions) {
+	const packageAddress = options.package ?? '@orderbook/core';
+	const argumentsTypes = [null] satisfies (string | null)[];
+	const parameterNames = ['self'];
+	return (tx: Transaction) =>
+		tx.moveCall({
+			package: packageAddress,
+			module: 'fill',
+			function: 'taker_fee_asset',
+			arguments: normalizeMoveArguments(options.arguments, argumentsTypes, parameterNames),
+		});
+}
+export interface MakerFeeAssetArguments {
+	self: RawTransactionArgument<string>;
+}
+export interface MakerFeeAssetOptions {
+	package?: string;
+	arguments: MakerFeeAssetArguments | [self: RawTransactionArgument<string>];
+}
+export function makerFeeAsset(options: MakerFeeAssetOptions) {
+	const packageAddress = options.package ?? '@orderbook/core';
+	const argumentsTypes = [null] satisfies (string | null)[];
+	const parameterNames = ['self'];
+	return (tx: Transaction) =>
+		tx.moveCall({
+			package: packageAddress,
+			module: 'fill',
+			function: 'maker_fee_asset',
 			arguments: normalizeMoveArguments(options.arguments, argumentsTypes, parameterNames),
 		});
 }

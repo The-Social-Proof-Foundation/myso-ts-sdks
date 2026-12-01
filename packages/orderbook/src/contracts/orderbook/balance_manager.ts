@@ -12,12 +12,7 @@
  * Generally, a high frequency trading engine will trade as the default owner.
  */
 
-import {
-	MoveStruct,
-	MoveTuple,
-	normalizeMoveArguments,
-	type RawTransactionArgument,
-} from '../utils/index.js';
+import { MoveStruct, normalizeMoveArguments, type RawTransactionArgument } from '../utils/index.js';
 import { bcs } from '@socialproof/myso/bcs';
 import { type Transaction } from '@socialproof/myso/transactions';
 import * as bag from './deps/myso/bag.js';

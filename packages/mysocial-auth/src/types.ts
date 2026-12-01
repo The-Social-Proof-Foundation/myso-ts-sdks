@@ -35,7 +35,19 @@ export interface Session {
 	sub: string;
 	user: AuthUser;
 	salt?: string;
+	/** The account address (social multisig or phrase account). Absent until the account exists. */
+	accountAddress?: string;
+	/** `social` (Google/Apple multisig) or `phrase` (plain Ed25519 phrase account). */
+	accountKind?: AccountKind;
+	/**
+	 * Signed in with Google/Apple but no account exists yet: the app generates the phrase on its
+	 * device and calls `createSocialAccount` before anything else.
+	 */
+	needsAccount?: boolean;
 }
+
+/** Account kinds: every Google/Apple sign-up is a `social` multisig account. */
+export type AccountKind = 'social' | 'phrase';
 
 /** Storage adapter for persisting session (memory, sessionStorage, or custom) */
 export interface StorageAdapter {
@@ -109,6 +121,8 @@ export interface AuthResultMessage {
 	mnemonic?: string;
 	/** Ephemeral; never persisted. Use onWalletCredentials callback if needed. Sent when backend succeeds after Create/Import. */
 	privateKey?: string;
+	/** Google/Apple sign-in with no account yet. */
+	needsAccount?: boolean;
 }
 
 /** PostMessage error payload from auth.mysocial.network popup */

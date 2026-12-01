@@ -32,6 +32,8 @@ export const PoolInner = new MoveStruct({
 		vault: vault.Vault,
 		myso_price: myso_price.MySoPrice,
 		registered_pool: bcs.bool(),
+		/** Bound Social treasury identity; the payout wallet is resolved per transaction. */
+		ecosystem_treasury: bcs.Address,
 	},
 });
 export const PoolCreated = new MoveStruct({
@@ -61,7 +63,7 @@ export const UnrebatedFeesAccrued = new MoveStruct({
 	name: `${$moduleName}::UnrebatedFeesAccrued`,
 	fields: {
 		pool_id: bcs.Address,
-		registry_id: bcs.Address,
+		recipient: bcs.Address,
 		base_type: type_name.TypeName,
 		quote_type: type_name.TypeName,
 		base_amount: bcs.u64(),
@@ -84,6 +86,7 @@ export const TradeQuote = new MoveStruct({
 });
 export interface CreatePermissionlessPoolArguments {
 	registry: RawTransactionArgument<string>;
+	feeRoute: RawTransactionArgument<string>;
 	tickSize: RawTransactionArgument<number | bigint>;
 	lotSize: RawTransactionArgument<number | bigint>;
 	minSize: RawTransactionArgument<number | bigint>;
@@ -95,6 +98,7 @@ export interface CreatePermissionlessPoolOptions {
 		| CreatePermissionlessPoolArguments
 		| [
 				registry: RawTransactionArgument<string>,
+				feeRoute: RawTransactionArgument<string>,
 				tickSize: RawTransactionArgument<number | bigint>,
 				lotSize: RawTransactionArgument<number | bigint>,
 				minSize: RawTransactionArgument<number | bigint>,
@@ -105,12 +109,12 @@ export interface CreatePermissionlessPoolOptions {
 /**
  * Create a new pool. The pool is registered in the registry. Checks are performed
  * to ensure the tick size, lot size, and min size are valid. The creation fee is
- * transferred to the treasury address. Returns the id of the pool created
+ * transferred to the ecosystem treasury. Returns the id of the pool created
  */
 export function createPermissionlessPool(options: CreatePermissionlessPoolOptions) {
 	const packageAddress = options.package ?? '@orderbook/core';
-	const argumentsTypes = [null, 'u64', 'u64', 'u64', null] satisfies (string | null)[];
-	const parameterNames = ['registry', 'tickSize', 'lotSize', 'minSize', 'creationFee'];
+	const argumentsTypes = [null, null, 'u64', 'u64', 'u64', null] satisfies (string | null)[];
+	const parameterNames = ['registry', 'feeRoute', 'tickSize', 'lotSize', 'minSize', 'creationFee'];
 	return (tx: Transaction) =>
 		tx.moveCall({
 			package: packageAddress,
@@ -122,6 +126,7 @@ export function createPermissionlessPool(options: CreatePermissionlessPoolOption
 }
 export interface PlaceLimitOrderArguments {
 	self: RawTransactionArgument<string>;
+	feeRoute: RawTransactionArgument<string>;
 	balanceManager: RawTransactionArgument<string>;
 	tradeProof: RawTransactionArgument<string>;
 	clientOrderId: RawTransactionArgument<number | bigint>;
@@ -130,7 +135,7 @@ export interface PlaceLimitOrderArguments {
 	price: RawTransactionArgument<number | bigint>;
 	quantity: RawTransactionArgument<number | bigint>;
 	isBid: RawTransactionArgument<boolean>;
-	payWithMySo: RawTransactionArgument<boolean>;
+	payWithMyso: RawTransactionArgument<boolean>;
 	expireTimestamp: RawTransactionArgument<number | bigint>;
 }
 export interface PlaceLimitOrderOptions {
@@ -139,6 +144,7 @@ export interface PlaceLimitOrderOptions {
 		| PlaceLimitOrderArguments
 		| [
 				self: RawTransactionArgument<string>,
+				feeRoute: RawTransactionArgument<string>,
 				balanceManager: RawTransactionArgument<string>,
 				tradeProof: RawTransactionArgument<string>,
 				clientOrderId: RawTransactionArgument<number | bigint>,
@@ -147,18 +153,19 @@ export interface PlaceLimitOrderOptions {
 				price: RawTransactionArgument<number | bigint>,
 				quantity: RawTransactionArgument<number | bigint>,
 				isBid: RawTransactionArgument<boolean>,
-				payWithMySo: RawTransactionArgument<boolean>,
+				payWithMyso: RawTransactionArgument<boolean>,
 				expireTimestamp: RawTransactionArgument<number | bigint>,
 		  ];
 	typeArguments: [string, string];
 }
 /**
- * Place a limit order. Quantity is in base asset terms. For current version
- * pay_with_myso must be true, so the fee will be paid with MYUSD tokens.
+ * Place a limit order. Quantity is in base asset terms. `pay_with_myso` selects
+ * native MYSO or the asset the order receives.
  */
 export function placeLimitOrder(options: PlaceLimitOrderOptions) {
 	const packageAddress = options.package ?? '@orderbook/core';
 	const argumentsTypes = [
+		null,
 		null,
 		null,
 		null,
@@ -174,6 +181,7 @@ export function placeLimitOrder(options: PlaceLimitOrderOptions) {
 	] satisfies (string | null)[];
 	const parameterNames = [
 		'self',
+		'feeRoute',
 		'balanceManager',
 		'tradeProof',
 		'clientOrderId',
@@ -182,7 +190,7 @@ export function placeLimitOrder(options: PlaceLimitOrderOptions) {
 		'price',
 		'quantity',
 		'isBid',
-		'payWithMySo',
+		'payWithMyso',
 		'expireTimestamp',
 	];
 	return (tx: Transaction) =>
@@ -196,13 +204,14 @@ export function placeLimitOrder(options: PlaceLimitOrderOptions) {
 }
 export interface PlaceMarketOrderArguments {
 	self: RawTransactionArgument<string>;
+	feeRoute: RawTransactionArgument<string>;
 	balanceManager: RawTransactionArgument<string>;
 	tradeProof: RawTransactionArgument<string>;
 	clientOrderId: RawTransactionArgument<number | bigint>;
 	selfMatchingOption: RawTransactionArgument<number>;
 	quantity: RawTransactionArgument<number | bigint>;
 	isBid: RawTransactionArgument<boolean>;
-	payWithMySo: RawTransactionArgument<boolean>;
+	payWithMyso: RawTransactionArgument<boolean>;
 }
 export interface PlaceMarketOrderOptions {
 	package?: string;
@@ -210,13 +219,14 @@ export interface PlaceMarketOrderOptions {
 		| PlaceMarketOrderArguments
 		| [
 				self: RawTransactionArgument<string>,
+				feeRoute: RawTransactionArgument<string>,
 				balanceManager: RawTransactionArgument<string>,
 				tradeProof: RawTransactionArgument<string>,
 				clientOrderId: RawTransactionArgument<number | bigint>,
 				selfMatchingOption: RawTransactionArgument<number>,
 				quantity: RawTransactionArgument<number | bigint>,
 				isBid: RawTransactionArgument<boolean>,
-				payWithMySo: RawTransactionArgument<boolean>,
+				payWithMyso: RawTransactionArgument<boolean>,
 		  ];
 	typeArguments: [string, string];
 }
@@ -231,6 +241,7 @@ export function placeMarketOrder(options: PlaceMarketOrderOptions) {
 		null,
 		null,
 		null,
+		null,
 		'u64',
 		'u8',
 		'u64',
@@ -240,13 +251,14 @@ export function placeMarketOrder(options: PlaceMarketOrderOptions) {
 	] satisfies (string | null)[];
 	const parameterNames = [
 		'self',
+		'feeRoute',
 		'balanceManager',
 		'tradeProof',
 		'clientOrderId',
 		'selfMatchingOption',
 		'quantity',
 		'isBid',
-		'payWithMySo',
+		'payWithMyso',
 	];
 	return (tx: Transaction) =>
 		tx.moveCall({
@@ -259,10 +271,11 @@ export function placeMarketOrder(options: PlaceMarketOrderOptions) {
 }
 export interface SwapExactBaseForQuoteArguments {
 	self: RawTransactionArgument<string>;
+	feeRoute: RawTransactionArgument<string>;
 	baseIn: RawTransactionArgument<string>;
 	mysoIn: RawTransactionArgument<string>;
 	minQuoteOut: RawTransactionArgument<number | bigint>;
-	payWithMySo: RawTransactionArgument<boolean>;
+	payWithMyso: RawTransactionArgument<boolean>;
 }
 export interface SwapExactBaseForQuoteOptions {
 	package?: string;
@@ -270,24 +283,26 @@ export interface SwapExactBaseForQuoteOptions {
 		| SwapExactBaseForQuoteArguments
 		| [
 				self: RawTransactionArgument<string>,
+				feeRoute: RawTransactionArgument<string>,
 				baseIn: RawTransactionArgument<string>,
 				mysoIn: RawTransactionArgument<string>,
 				minQuoteOut: RawTransactionArgument<number | bigint>,
-				payWithMySo: RawTransactionArgument<boolean>,
+				payWithMyso: RawTransactionArgument<boolean>,
 		  ];
 	typeArguments: [string, string];
 }
 /**
  * Swap exact base quantity without needing a `balance_manager`. MYSO quantity can
- * be overestimated. Returns three `Coin` objects: base, quote, and myso. `payWithMySo`
- * selects the fee asset and is never inferred from the coin balance.
+ * be overestimated. Returns three `Coin` objects: base, quote, and myso. Some base
+ * quantity may be left over, if the input quantity is not divisible by lot size.
  */
 export function swapExactBaseForQuote(options: SwapExactBaseForQuoteOptions) {
 	const packageAddress = options.package ?? '@orderbook/core';
-	const argumentsTypes = [null, null, null, 'u64', 'bool', '0x2::clock::Clock'] satisfies (
-		string | null
+	const argumentsTypes = [null, null, null, null, 'u64', 'bool', '0x2::clock::Clock'] satisfies (
+		| string
+		| null
 	)[];
-	const parameterNames = ['self', 'baseIn', 'mysoIn', 'minQuoteOut', 'payWithMySo'];
+	const parameterNames = ['self', 'feeRoute', 'baseIn', 'mysoIn', 'minQuoteOut', 'payWithMyso'];
 	return (tx: Transaction) =>
 		tx.moveCall({
 			package: packageAddress,
@@ -299,13 +314,14 @@ export function swapExactBaseForQuote(options: SwapExactBaseForQuoteOptions) {
 }
 export interface SwapExactBaseForQuoteWithManagerArguments {
 	self: RawTransactionArgument<string>;
+	feeRoute: RawTransactionArgument<string>;
 	balanceManager: RawTransactionArgument<string>;
 	tradeCap: RawTransactionArgument<string>;
 	depositCap: RawTransactionArgument<string>;
 	withdrawCap: RawTransactionArgument<string>;
 	baseIn: RawTransactionArgument<string>;
 	minQuoteOut: RawTransactionArgument<number | bigint>;
-	payWithMySo: RawTransactionArgument<boolean>;
+	payWithMyso: RawTransactionArgument<boolean>;
 }
 export interface SwapExactBaseForQuoteWithManagerOptions {
 	package?: string;
@@ -313,22 +329,26 @@ export interface SwapExactBaseForQuoteWithManagerOptions {
 		| SwapExactBaseForQuoteWithManagerArguments
 		| [
 				self: RawTransactionArgument<string>,
+				feeRoute: RawTransactionArgument<string>,
 				balanceManager: RawTransactionArgument<string>,
 				tradeCap: RawTransactionArgument<string>,
 				depositCap: RawTransactionArgument<string>,
 				withdrawCap: RawTransactionArgument<string>,
 				baseIn: RawTransactionArgument<string>,
 				minQuoteOut: RawTransactionArgument<number | bigint>,
-				payWithMySo: RawTransactionArgument<boolean>,
+				payWithMyso: RawTransactionArgument<boolean>,
 		  ];
 	typeArguments: [string, string];
 }
 /**
- * Swap exact base for quote with a `balance_manager`. `payWithMySo` selects the fee asset.
+ * Swap exact base for quote with a `balance_manager`. `pay_with_myso` selects the
+ * fee asset. MYSO is charged only when that flag is true and the rounded fee is
+ * positive.
  */
 export function swapExactBaseForQuoteWithManager(options: SwapExactBaseForQuoteWithManagerOptions) {
 	const packageAddress = options.package ?? '@orderbook/core';
 	const argumentsTypes = [
+		null,
 		null,
 		null,
 		null,
@@ -341,13 +361,14 @@ export function swapExactBaseForQuoteWithManager(options: SwapExactBaseForQuoteW
 	] satisfies (string | null)[];
 	const parameterNames = [
 		'self',
+		'feeRoute',
 		'balanceManager',
 		'tradeCap',
 		'depositCap',
 		'withdrawCap',
 		'baseIn',
 		'minQuoteOut',
-		'payWithMySo',
+		'payWithMyso',
 	];
 	return (tx: Transaction) =>
 		tx.moveCall({
@@ -360,10 +381,11 @@ export function swapExactBaseForQuoteWithManager(options: SwapExactBaseForQuoteW
 }
 export interface SwapExactQuoteForBaseArguments {
 	self: RawTransactionArgument<string>;
+	feeRoute: RawTransactionArgument<string>;
 	quoteIn: RawTransactionArgument<string>;
 	mysoIn: RawTransactionArgument<string>;
 	minBaseOut: RawTransactionArgument<number | bigint>;
-	payWithMySo: RawTransactionArgument<boolean>;
+	payWithMyso: RawTransactionArgument<boolean>;
 }
 export interface SwapExactQuoteForBaseOptions {
 	package?: string;
@@ -371,23 +393,27 @@ export interface SwapExactQuoteForBaseOptions {
 		| SwapExactQuoteForBaseArguments
 		| [
 				self: RawTransactionArgument<string>,
+				feeRoute: RawTransactionArgument<string>,
 				quoteIn: RawTransactionArgument<string>,
 				mysoIn: RawTransactionArgument<string>,
 				minBaseOut: RawTransactionArgument<number | bigint>,
-				payWithMySo: RawTransactionArgument<boolean>,
+				payWithMyso: RawTransactionArgument<boolean>,
 		  ];
 	typeArguments: [string, string];
 }
 /**
  * Swap exact quote quantity without needing a `balance_manager`. MYSO quantity can
- * be overestimated. `payWithMySo` selects the fee asset and is never inferred from the coin balance.
+ * be overestimated. Returns three `Coin` objects: base, quote, and myso. Some
+ * quote quantity may be left over if the input quantity is not divisible by lot
+ * size.
  */
 export function swapExactQuoteForBase(options: SwapExactQuoteForBaseOptions) {
 	const packageAddress = options.package ?? '@orderbook/core';
-	const argumentsTypes = [null, null, null, 'u64', 'bool', '0x2::clock::Clock'] satisfies (
-		string | null
+	const argumentsTypes = [null, null, null, null, 'u64', 'bool', '0x2::clock::Clock'] satisfies (
+		| string
+		| null
 	)[];
-	const parameterNames = ['self', 'quoteIn', 'mysoIn', 'minBaseOut', 'payWithMySo'];
+	const parameterNames = ['self', 'feeRoute', 'quoteIn', 'mysoIn', 'minBaseOut', 'payWithMyso'];
 	return (tx: Transaction) =>
 		tx.moveCall({
 			package: packageAddress,
@@ -399,13 +425,14 @@ export function swapExactQuoteForBase(options: SwapExactQuoteForBaseOptions) {
 }
 export interface SwapExactQuoteForBaseWithManagerArguments {
 	self: RawTransactionArgument<string>;
+	feeRoute: RawTransactionArgument<string>;
 	balanceManager: RawTransactionArgument<string>;
 	tradeCap: RawTransactionArgument<string>;
 	depositCap: RawTransactionArgument<string>;
 	withdrawCap: RawTransactionArgument<string>;
 	quoteIn: RawTransactionArgument<string>;
 	minBaseOut: RawTransactionArgument<number | bigint>;
-	payWithMySo: RawTransactionArgument<boolean>;
+	payWithMyso: RawTransactionArgument<boolean>;
 }
 export interface SwapExactQuoteForBaseWithManagerOptions {
 	package?: string;
@@ -413,22 +440,26 @@ export interface SwapExactQuoteForBaseWithManagerOptions {
 		| SwapExactQuoteForBaseWithManagerArguments
 		| [
 				self: RawTransactionArgument<string>,
+				feeRoute: RawTransactionArgument<string>,
 				balanceManager: RawTransactionArgument<string>,
 				tradeCap: RawTransactionArgument<string>,
 				depositCap: RawTransactionArgument<string>,
 				withdrawCap: RawTransactionArgument<string>,
 				quoteIn: RawTransactionArgument<string>,
 				minBaseOut: RawTransactionArgument<number | bigint>,
-				payWithMySo: RawTransactionArgument<boolean>,
+				payWithMyso: RawTransactionArgument<boolean>,
 		  ];
 	typeArguments: [string, string];
 }
 /**
- * Swap exact quote for base with a `balance_manager`. `payWithMySo` selects the fee asset.
+ * Swap exact quote for base with a `balance_manager`. `pay_with_myso` selects the
+ * fee asset. MYSO is charged only when that flag is true and the rounded fee is
+ * positive.
  */
 export function swapExactQuoteForBaseWithManager(options: SwapExactQuoteForBaseWithManagerOptions) {
 	const packageAddress = options.package ?? '@orderbook/core';
 	const argumentsTypes = [
+		null,
 		null,
 		null,
 		null,
@@ -441,13 +472,14 @@ export function swapExactQuoteForBaseWithManager(options: SwapExactQuoteForBaseW
 	] satisfies (string | null)[];
 	const parameterNames = [
 		'self',
+		'feeRoute',
 		'balanceManager',
 		'tradeCap',
 		'depositCap',
 		'withdrawCap',
 		'quoteIn',
 		'minBaseOut',
-		'payWithMySo',
+		'payWithMyso',
 	];
 	return (tx: Transaction) =>
 		tx.moveCall({
@@ -460,11 +492,12 @@ export function swapExactQuoteForBaseWithManager(options: SwapExactQuoteForBaseW
 }
 export interface SwapExactQuantityArguments {
 	self: RawTransactionArgument<string>;
+	feeRoute: RawTransactionArgument<string>;
 	baseIn: RawTransactionArgument<string>;
 	quoteIn: RawTransactionArgument<string>;
 	mysoIn: RawTransactionArgument<string>;
 	minOut: RawTransactionArgument<number | bigint>;
-	payWithMySo: RawTransactionArgument<boolean>;
+	payWithMyso: RawTransactionArgument<boolean>;
 }
 export interface SwapExactQuantityOptions {
 	package?: string;
@@ -472,21 +505,37 @@ export interface SwapExactQuantityOptions {
 		| SwapExactQuantityArguments
 		| [
 				self: RawTransactionArgument<string>,
+				feeRoute: RawTransactionArgument<string>,
 				baseIn: RawTransactionArgument<string>,
 				quoteIn: RawTransactionArgument<string>,
 				mysoIn: RawTransactionArgument<string>,
 				minOut: RawTransactionArgument<number | bigint>,
-				payWithMySo: RawTransactionArgument<boolean>,
+				payWithMyso: RawTransactionArgument<boolean>,
 		  ];
 	typeArguments: [string, string];
 }
-/** Swap exact quantity without needing a balance_manager. `payWithMySo` selects the fee asset. */
+/** Swap exact quantity without needing a balance_manager. */
 export function swapExactQuantity(options: SwapExactQuantityOptions) {
 	const packageAddress = options.package ?? '@orderbook/core';
-	const argumentsTypes = [null, null, null, null, 'u64', 'bool', '0x2::clock::Clock'] satisfies (
-		string | null
-	)[];
-	const parameterNames = ['self', 'baseIn', 'quoteIn', 'mysoIn', 'minOut', 'payWithMySo'];
+	const argumentsTypes = [
+		null,
+		null,
+		null,
+		null,
+		null,
+		'u64',
+		'bool',
+		'0x2::clock::Clock',
+	] satisfies (string | null)[];
+	const parameterNames = [
+		'self',
+		'feeRoute',
+		'baseIn',
+		'quoteIn',
+		'mysoIn',
+		'minOut',
+		'payWithMyso',
+	];
 	return (tx: Transaction) =>
 		tx.moveCall({
 			package: packageAddress,
@@ -498,6 +547,7 @@ export function swapExactQuantity(options: SwapExactQuantityOptions) {
 }
 export interface SwapExactQuantityWithManagerArguments {
 	self: RawTransactionArgument<string>;
+	feeRoute: RawTransactionArgument<string>;
 	balanceManager: RawTransactionArgument<string>;
 	tradeCap: RawTransactionArgument<string>;
 	depositCap: RawTransactionArgument<string>;
@@ -505,7 +555,7 @@ export interface SwapExactQuantityWithManagerArguments {
 	baseIn: RawTransactionArgument<string>;
 	quoteIn: RawTransactionArgument<string>;
 	minOut: RawTransactionArgument<number | bigint>;
-	payWithMySo: RawTransactionArgument<boolean>;
+	payWithMyso: RawTransactionArgument<boolean>;
 }
 export interface SwapExactQuantityWithManagerOptions {
 	package?: string;
@@ -513,6 +563,7 @@ export interface SwapExactQuantityWithManagerOptions {
 		| SwapExactQuantityWithManagerArguments
 		| [
 				self: RawTransactionArgument<string>,
+				feeRoute: RawTransactionArgument<string>,
 				balanceManager: RawTransactionArgument<string>,
 				tradeCap: RawTransactionArgument<string>,
 				depositCap: RawTransactionArgument<string>,
@@ -520,14 +571,19 @@ export interface SwapExactQuantityWithManagerOptions {
 				baseIn: RawTransactionArgument<string>,
 				quoteIn: RawTransactionArgument<string>,
 				minOut: RawTransactionArgument<number | bigint>,
-				payWithMySo: RawTransactionArgument<boolean>,
+				payWithMyso: RawTransactionArgument<boolean>,
 		  ];
 	typeArguments: [string, string];
 }
-/** Swap exact quantity with a `balance_manager`. `payWithMySo` selects the fee asset. */
+/**
+ * Swap exact quantity with a `balance_manager`. `pay_with_myso` selects the fee
+ * asset. MYSO is charged only when that flag is true and the rounded fee is
+ * positive.
+ */
 export function swapExactQuantityWithManager(options: SwapExactQuantityWithManagerOptions) {
 	const packageAddress = options.package ?? '@orderbook/core';
 	const argumentsTypes = [
+		null,
 		null,
 		null,
 		null,
@@ -541,6 +597,7 @@ export function swapExactQuantityWithManager(options: SwapExactQuantityWithManag
 	] satisfies (string | null)[];
 	const parameterNames = [
 		'self',
+		'feeRoute',
 		'balanceManager',
 		'tradeCap',
 		'depositCap',
@@ -548,7 +605,7 @@ export function swapExactQuantityWithManager(options: SwapExactQuantityWithManag
 		'baseIn',
 		'quoteIn',
 		'minOut',
-		'payWithMySo',
+		'payWithMyso',
 	];
 	return (tx: Transaction) =>
 		tx.moveCall({
@@ -843,6 +900,7 @@ export interface SubmitProposalArguments {
 	takerFee: RawTransactionArgument<number | bigint>;
 	makerFee: RawTransactionArgument<number | bigint>;
 	stakeRequired: RawTransactionArgument<number | bigint>;
+	makerRebateShare: RawTransactionArgument<number | bigint>;
 }
 export interface SubmitProposalOptions {
 	package?: string;
@@ -855,19 +913,23 @@ export interface SubmitProposalOptions {
 				takerFee: RawTransactionArgument<number | bigint>,
 				makerFee: RawTransactionArgument<number | bigint>,
 				stakeRequired: RawTransactionArgument<number | bigint>,
+				makerRebateShare: RawTransactionArgument<number | bigint>,
 		  ];
 	typeArguments: [string, string];
 }
 /**
  * Submit a proposal to change the taker fee, maker fee, and stake required. The
- * balance_manager must have enough staked MYSO tokens to participate. Each
- * balance_manager can only submit one proposal per epoch. If the maximum proposal
- * is reached, the proposal with the lowest vote is removed. If the balance_manager
- * has less voting power than the lowest voted proposal, the proposal is not added.
+ * balance_manager must have enough staked MYSO tokens to participate.
+ * `maker_rebate_share` is scaled by 1e9: 700_000_000 means 70% for eligible
+ * makers. Winning proposals apply next epoch and do not change earned rebate
+ * credits. Each balance_manager can only submit one proposal per epoch. If the
+ * maximum proposal is reached, the proposal with the lowest vote is removed. If
+ * the balance_manager has less voting power than the lowest voted proposal, the
+ * proposal is not added.
  */
 export function submitProposal(options: SubmitProposalOptions) {
 	const packageAddress = options.package ?? '@orderbook/core';
-	const argumentsTypes = [null, null, null, 'u64', 'u64', 'u64'] satisfies (string | null)[];
+	const argumentsTypes = [null, null, null, 'u64', 'u64', 'u64', 'u64'] satisfies (string | null)[];
 	const parameterNames = [
 		'self',
 		'balanceManager',
@@ -875,6 +937,7 @@ export function submitProposal(options: SubmitProposalOptions) {
 		'takerFee',
 		'makerFee',
 		'stakeRequired',
+		'makerRebateShare',
 	];
 	return (tx: Transaction) =>
 		tx.moveCall({
@@ -1076,22 +1139,22 @@ export function returnFlashloanQuote(options: ReturnFlashloanQuoteOptions) {
 			typeArguments: options.typeArguments,
 		});
 }
-export interface AddMySoPricePointArguments {
+export interface AddMysoPricePointArguments {
 	targetPool: RawTransactionArgument<string>;
 	referencePool: RawTransactionArgument<string>;
 }
-export interface AddMySoPricePointOptions {
+export interface AddMysoPricePointOptions {
 	package?: string;
 	arguments:
-		| AddMySoPricePointArguments
+		| AddMysoPricePointArguments
 		| [targetPool: RawTransactionArgument<string>, referencePool: RawTransactionArgument<string>];
 	typeArguments: [string, string, string, string];
 }
 /**
- * Adds a price point along with a timestamp to the fee (MYUSD) price. Allows for the
- * calculation of fee price per base asset.
+ * Adds a price point along with a timestamp to the myso price. Allows for the
+ * calculation of myso price per base asset.
  */
-export function addMySoPricePoint(options: AddMySoPricePointOptions) {
+export function addMysoPricePoint(options: AddMysoPricePointOptions) {
 	const packageAddress = options.package ?? '@orderbook/core';
 	const argumentsTypes = [null, null, '0x2::clock::Clock'] satisfies (string | null)[];
 	const parameterNames = ['targetPool', 'referencePool'];
@@ -1104,19 +1167,63 @@ export function addMySoPricePoint(options: AddMySoPricePointOptions) {
 			typeArguments: options.typeArguments,
 		});
 }
-export interface BurnMySoArguments {
+export interface FeeCollectionStatusArguments {
 	self: RawTransactionArgument<string>;
-	treasuryCap: RawTransactionArgument<string>;
 }
-export interface BurnMySoOptions {
+export interface FeeCollectionStatusOptions {
+	package?: string;
+	arguments: FeeCollectionStatusArguments | [self: RawTransactionArgument<string>];
+	typeArguments: [string, string];
+}
+/**
+ * Current epoch and the number of closed-epoch maker rebates not yet credited to
+ * makers.
+ */
+export function feeCollectionStatus(options: FeeCollectionStatusOptions) {
+	const packageAddress = options.package ?? '@orderbook/core';
+	const argumentsTypes = [null] satisfies (string | null)[];
+	const parameterNames = ['self'];
+	return (tx: Transaction) =>
+		tx.moveCall({
+			package: packageAddress,
+			module: 'pool',
+			function: 'fee_collection_status',
+			arguments: normalizeMoveArguments(options.arguments, argumentsTypes, parameterNames),
+			typeArguments: options.typeArguments,
+		});
+}
+export interface FinalizeMakerRebatesArguments {
+	self: RawTransactionArgument<string>;
+	maxMakers: RawTransactionArgument<number | bigint>;
+}
+export interface FinalizeMakerRebatesOptions {
 	package?: string;
 	arguments:
-		| BurnMySoArguments
-		| [self: RawTransactionArgument<string>, treasuryCap: RawTransactionArgument<string>];
+		| FinalizeMakerRebatesArguments
+		| [self: RawTransactionArgument<string>, maxMakers: RawTransactionArgument<number | bigint>];
 	typeArguments: [string, string];
+}
+/**
+ * Trades credit a few queued maker rebates automatically; this lets anyone credit
+ * up to `max_makers` more, e.g. for an idle pool. The ecosystem wallet is paid on
+ * every trade, so nothing here moves funds.
+ */
+export function finalizeMakerRebates(options: FinalizeMakerRebatesOptions) {
+	const packageAddress = options.package ?? '@orderbook/core';
+	const argumentsTypes = [null, 'u64'] satisfies (string | null)[];
+	const parameterNames = ['self', 'maxMakers'];
+	return (tx: Transaction) =>
+		tx.moveCall({
+			package: packageAddress,
+			module: 'pool',
+			function: 'finalize_maker_rebates',
+			arguments: normalizeMoveArguments(options.arguments, argumentsTypes, parameterNames),
+			typeArguments: options.typeArguments,
+		});
 }
 export interface CreatePoolAdminArguments {
 	registry: RawTransactionArgument<string>;
+	feeRoute: RawTransactionArgument<string>;
 	tickSize: RawTransactionArgument<number | bigint>;
 	lotSize: RawTransactionArgument<number | bigint>;
 	minSize: RawTransactionArgument<number | bigint>;
@@ -1130,6 +1237,7 @@ export interface CreatePoolAdminOptions {
 		| CreatePoolAdminArguments
 		| [
 				registry: RawTransactionArgument<string>,
+				feeRoute: RawTransactionArgument<string>,
 				tickSize: RawTransactionArgument<number | bigint>,
 				lotSize: RawTransactionArgument<number | bigint>,
 				minSize: RawTransactionArgument<number | bigint>,
@@ -1146,12 +1254,13 @@ export interface CreatePoolAdminOptions {
  */
 export function createPoolAdmin(options: CreatePoolAdminOptions) {
 	const packageAddress = options.package ?? '@orderbook/core';
-	const argumentsTypes = [null, 'u64', 'u64', 'u64', 'bool', 'bool', null] satisfies (
+	const argumentsTypes = [null, null, 'u64', 'u64', 'u64', 'bool', 'bool', null] satisfies (
 		| string
 		| null
 	)[];
 	const parameterNames = [
 		'registry',
+		'feeRoute',
 		'tickSize',
 		'lotSize',
 		'minSize',
@@ -1479,7 +1588,11 @@ export interface GetQuoteQuantityOutOptions {
 		  ];
 	typeArguments: [string, string];
 }
-/** Dry run of quote out for a base quantity. The third value is MYSO this trader would owe. */
+/**
+ * Dry run to determine the quote quantity out for a given base quantity. Uses MYSO
+ * token as fee. The MYSO amount is the fee this trader would pay in this
+ * transaction.
+ */
 export function getQuoteQuantityOut(options: GetQuoteQuantityOutOptions) {
 	const packageAddress = options.package ?? '@orderbook/core';
 	const argumentsTypes = [null, 'u64', '0x2::clock::Clock', null] satisfies (string | null)[];
@@ -1509,7 +1622,10 @@ export interface GetBaseQuantityOutOptions {
 		  ];
 	typeArguments: [string, string];
 }
-/** Dry run of base out for a quote quantity. The third value is MYSO this trader would owe. */
+/**
+ * Dry run to determine the base quantity out for a given quote quantity. Uses MYSO
+ * token as fee.
+ */
 export function getBaseQuantityOut(options: GetBaseQuantityOutOptions) {
 	const packageAddress = options.package ?? '@orderbook/core';
 	const argumentsTypes = [null, 'u64', '0x2::clock::Clock', null] satisfies (string | null)[];
@@ -1539,7 +1655,10 @@ export interface GetQuoteQuantityOutTradingAssetFeeOptions {
 		  ];
 	typeArguments: [string, string];
 }
-/** Net quote out when the fee is taken from the received asset. The third value is zero. */
+/**
+ * Dry run to determine the quote quantity out for a given base quantity. Fees are
+ * deducted from the received quote.
+ */
 export function getQuoteQuantityOutTradingAssetFee(
 	options: GetQuoteQuantityOutTradingAssetFeeOptions,
 ) {
@@ -1571,8 +1690,13 @@ export interface GetBaseQuantityOutTradingAssetFeeOptions {
 		  ];
 	typeArguments: [string, string];
 }
-/** Net base out when the fee is taken from the received asset. The third value is zero. */
-export function getBaseQuantityOutTradingAssetFee(options: GetBaseQuantityOutTradingAssetFeeOptions) {
+/**
+ * Dry run to determine the base quantity out for a given quote quantity. Fees are
+ * deducted from the received base.
+ */
+export function getBaseQuantityOutTradingAssetFee(
+	options: GetBaseQuantityOutTradingAssetFeeOptions,
+) {
 	const packageAddress = options.package ?? '@orderbook/core';
 	const argumentsTypes = [null, 'u64', '0x2::clock::Clock', null] satisfies (string | null)[];
 	const parameterNames = ['self', 'quoteQuantity', 'balanceManager'];
@@ -1604,12 +1728,18 @@ export interface GetQuantityOutOptions {
 	typeArguments: [string, string];
 }
 /**
- * Dry run for a MYSO-mode fee. Returns gross output and the MYSO this trader would
- * owe in this transaction. Exactly one input quantity is non-zero.
+ * Dry run to determine the quantity out for a given base or quote quantity. Only
+ * one out of base or quote quantity should be non-zero. Returns the
+ * (base_quantity_out, quote_quantity_out, myso_quantity_required) Uses MYSO token
+ * as fee. The third value is the MYSO this trader would owe in this transaction,
+ * after the stake discount, EWMA add-on, and epoch change.
  */
 export function getQuantityOut(options: GetQuantityOutOptions) {
 	const packageAddress = options.package ?? '@orderbook/core';
-	const argumentsTypes = [null, 'u64', 'u64', '0x2::clock::Clock', null] satisfies (string | null)[];
+	const argumentsTypes = [null, 'u64', 'u64', '0x2::clock::Clock', null] satisfies (
+		| string
+		| null
+	)[];
 	const parameterNames = ['self', 'baseQuantity', 'quoteQuantity', 'balanceManager'];
 	return (tx: Transaction) =>
 		tx.moveCall({
@@ -1638,10 +1768,16 @@ export interface GetQuantityOutTradingAssetFeeOptions {
 		  ];
 	typeArguments: [string, string];
 }
-/** Net output when the fee is taken from the received asset. The third value is zero. */
+/**
+ * Dry run for a fee paid from the received asset. Returns net output. The third
+ * value is always zero.
+ */
 export function getQuantityOutTradingAssetFee(options: GetQuantityOutTradingAssetFeeOptions) {
 	const packageAddress = options.package ?? '@orderbook/core';
-	const argumentsTypes = [null, 'u64', 'u64', '0x2::clock::Clock', null] satisfies (string | null)[];
+	const argumentsTypes = [null, 'u64', 'u64', '0x2::clock::Clock', null] satisfies (
+		| string
+		| null
+	)[];
 	const parameterNames = ['self', 'baseQuantity', 'quoteQuantity', 'balanceManager'];
 	return (tx: Transaction) =>
 		tx.moveCall({
@@ -1652,10 +1788,205 @@ export function getQuantityOutTradingAssetFee(options: GetQuantityOutTradingAsse
 			typeArguments: options.typeArguments,
 		});
 }
+export interface QuotePayWithMysoArguments {
+	self: RawTransactionArgument<string>;
+}
+export interface QuotePayWithMysoOptions {
+	package?: string;
+	arguments: QuotePayWithMysoArguments | [self: RawTransactionArgument<string>];
+}
+export function quotePayWithMyso(options: QuotePayWithMysoOptions) {
+	const packageAddress = options.package ?? '@orderbook/core';
+	const argumentsTypes = [null] satisfies (string | null)[];
+	const parameterNames = ['self'];
+	return (tx: Transaction) =>
+		tx.moveCall({
+			package: packageAddress,
+			module: 'pool',
+			function: 'quote_pay_with_myso',
+			arguments: normalizeMoveArguments(options.arguments, argumentsTypes, parameterNames),
+		});
+}
+export interface QuoteFeeAssetArguments {
+	self: RawTransactionArgument<string>;
+}
+export interface QuoteFeeAssetOptions {
+	package?: string;
+	arguments: QuoteFeeAssetArguments | [self: RawTransactionArgument<string>];
+}
+export function quoteFeeAsset(options: QuoteFeeAssetOptions) {
+	const packageAddress = options.package ?? '@orderbook/core';
+	const argumentsTypes = [null] satisfies (string | null)[];
+	const parameterNames = ['self'];
+	return (tx: Transaction) =>
+		tx.moveCall({
+			package: packageAddress,
+			module: 'pool',
+			function: 'quote_fee_asset',
+			arguments: normalizeMoveArguments(options.arguments, argumentsTypes, parameterNames),
+		});
+}
+export interface QuoteFeeAmountArguments {
+	self: RawTransactionArgument<string>;
+}
+export interface QuoteFeeAmountOptions {
+	package?: string;
+	arguments: QuoteFeeAmountArguments | [self: RawTransactionArgument<string>];
+}
+export function quoteFeeAmount(options: QuoteFeeAmountOptions) {
+	const packageAddress = options.package ?? '@orderbook/core';
+	const argumentsTypes = [null] satisfies (string | null)[];
+	const parameterNames = ['self'];
+	return (tx: Transaction) =>
+		tx.moveCall({
+			package: packageAddress,
+			module: 'pool',
+			function: 'quote_fee_amount',
+			arguments: normalizeMoveArguments(options.arguments, argumentsTypes, parameterNames),
+		});
+}
+export interface QuoteGrossBaseOutArguments {
+	self: RawTransactionArgument<string>;
+}
+export interface QuoteGrossBaseOutOptions {
+	package?: string;
+	arguments: QuoteGrossBaseOutArguments | [self: RawTransactionArgument<string>];
+}
+export function quoteGrossBaseOut(options: QuoteGrossBaseOutOptions) {
+	const packageAddress = options.package ?? '@orderbook/core';
+	const argumentsTypes = [null] satisfies (string | null)[];
+	const parameterNames = ['self'];
+	return (tx: Transaction) =>
+		tx.moveCall({
+			package: packageAddress,
+			module: 'pool',
+			function: 'quote_gross_base_out',
+			arguments: normalizeMoveArguments(options.arguments, argumentsTypes, parameterNames),
+		});
+}
+export interface QuoteNetBaseOutArguments {
+	self: RawTransactionArgument<string>;
+}
+export interface QuoteNetBaseOutOptions {
+	package?: string;
+	arguments: QuoteNetBaseOutArguments | [self: RawTransactionArgument<string>];
+}
+export function quoteNetBaseOut(options: QuoteNetBaseOutOptions) {
+	const packageAddress = options.package ?? '@orderbook/core';
+	const argumentsTypes = [null] satisfies (string | null)[];
+	const parameterNames = ['self'];
+	return (tx: Transaction) =>
+		tx.moveCall({
+			package: packageAddress,
+			module: 'pool',
+			function: 'quote_net_base_out',
+			arguments: normalizeMoveArguments(options.arguments, argumentsTypes, parameterNames),
+		});
+}
+export interface QuoteGrossQuoteOutArguments {
+	self: RawTransactionArgument<string>;
+}
+export interface QuoteGrossQuoteOutOptions {
+	package?: string;
+	arguments: QuoteGrossQuoteOutArguments | [self: RawTransactionArgument<string>];
+}
+export function quoteGrossQuoteOut(options: QuoteGrossQuoteOutOptions) {
+	const packageAddress = options.package ?? '@orderbook/core';
+	const argumentsTypes = [null] satisfies (string | null)[];
+	const parameterNames = ['self'];
+	return (tx: Transaction) =>
+		tx.moveCall({
+			package: packageAddress,
+			module: 'pool',
+			function: 'quote_gross_quote_out',
+			arguments: normalizeMoveArguments(options.arguments, argumentsTypes, parameterNames),
+		});
+}
+export interface QuoteNetQuoteOutArguments {
+	self: RawTransactionArgument<string>;
+}
+export interface QuoteNetQuoteOutOptions {
+	package?: string;
+	arguments: QuoteNetQuoteOutArguments | [self: RawTransactionArgument<string>];
+}
+export function quoteNetQuoteOut(options: QuoteNetQuoteOutOptions) {
+	const packageAddress = options.package ?? '@orderbook/core';
+	const argumentsTypes = [null] satisfies (string | null)[];
+	const parameterNames = ['self'];
+	return (tx: Transaction) =>
+		tx.moveCall({
+			package: packageAddress,
+			module: 'pool',
+			function: 'quote_net_quote_out',
+			arguments: normalizeMoveArguments(options.arguments, argumentsTypes, parameterNames),
+		});
+}
+export interface QuoteMysoRequiredArguments {
+	self: RawTransactionArgument<string>;
+}
+export interface QuoteMysoRequiredOptions {
+	package?: string;
+	arguments: QuoteMysoRequiredArguments | [self: RawTransactionArgument<string>];
+}
+export function quoteMysoRequired(options: QuoteMysoRequiredOptions) {
+	const packageAddress = options.package ?? '@orderbook/core';
+	const argumentsTypes = [null] satisfies (string | null)[];
+	const parameterNames = ['self'];
+	return (tx: Transaction) =>
+		tx.moveCall({
+			package: packageAddress,
+			module: 'pool',
+			function: 'quote_myso_required',
+			arguments: normalizeMoveArguments(options.arguments, argumentsTypes, parameterNames),
+		});
+}
+export interface QuoteSwapArguments {
+	self: RawTransactionArgument<string>;
+	balanceManager: RawTransactionArgument<string>;
+	baseQuantity: RawTransactionArgument<number | bigint>;
+	quoteQuantity: RawTransactionArgument<number | bigint>;
+	payWithMyso: RawTransactionArgument<boolean>;
+}
+export interface QuoteSwapOptions {
+	package?: string;
+	arguments:
+		| QuoteSwapArguments
+		| [
+				self: RawTransactionArgument<string>,
+				balanceManager: RawTransactionArgument<string>,
+				baseQuantity: RawTransactionArgument<number | bigint>,
+				quoteQuantity: RawTransactionArgument<number | bigint>,
+				payWithMyso: RawTransactionArgument<boolean>,
+		  ];
+	typeArguments: [string, string];
+}
+/**
+ * Quote a swap for `balance_manager` in this transaction. Exactly one of
+ * `base_quantity` and `quote_quantity` is non-zero. Net output uses the fee
+ * execution would charge now: epoch parameters, this trader's stake and volume
+ * discount, and the EWMA add-on. That net is what `min_out` is compared against
+ * when the swap runs in this same transaction.
+ */
+export function quoteSwap(options: QuoteSwapOptions) {
+	const packageAddress = options.package ?? '@orderbook/core';
+	const argumentsTypes = [null, null, 'u64', 'u64', 'bool', '0x2::clock::Clock'] satisfies (
+		| string
+		| null
+	)[];
+	const parameterNames = ['self', 'balanceManager', 'baseQuantity', 'quoteQuantity', 'payWithMyso'];
+	return (tx: Transaction) =>
+		tx.moveCall({
+			package: packageAddress,
+			module: 'pool',
+			function: 'quote_swap',
+			arguments: normalizeMoveArguments(options.arguments, argumentsTypes, parameterNames),
+			typeArguments: options.typeArguments,
+		});
+}
 export interface GetBaseQuantityInArguments {
 	self: RawTransactionArgument<string>;
 	targetQuoteQuantity: RawTransactionArgument<number | bigint>;
-	payWithMySo: RawTransactionArgument<boolean>;
+	payWithMyso: RawTransactionArgument<boolean>;
 	balanceManager: RawTransactionArgument<string>;
 }
 export interface GetBaseQuantityInOptions {
@@ -1665,21 +1996,24 @@ export interface GetBaseQuantityInOptions {
 		| [
 				self: RawTransactionArgument<string>,
 				targetQuoteQuantity: RawTransactionArgument<number | bigint>,
-				payWithMySo: RawTransactionArgument<boolean>,
+				payWithMyso: RawTransactionArgument<boolean>,
 				balanceManager: RawTransactionArgument<string>,
 		  ];
 	typeArguments: [string, string];
 }
 /**
- * Dry run of the base needed to receive a target quote. Uses this trader's
- * execution fee. Returns (0, 0, 0) when the book cannot fill the target.
+ * Dry run to determine the base quantity needed to sell to receive a target quote
+ * quantity. Returns (base_quantity_in, actual_quote_quantity_out,
+ * myso_quantity_required) Returns (0, 0, 0) if insufficient liquidity or if result
+ * would be below min_size.
  */
 export function getBaseQuantityIn(options: GetBaseQuantityInOptions) {
 	const packageAddress = options.package ?? '@orderbook/core';
 	const argumentsTypes = [null, 'u64', 'bool', '0x2::clock::Clock', null] satisfies (
-		string | null
+		| string
+		| null
 	)[];
-	const parameterNames = ['self', 'targetQuoteQuantity', 'payWithMySo', 'balanceManager'];
+	const parameterNames = ['self', 'targetQuoteQuantity', 'payWithMyso', 'balanceManager'];
 	return (tx: Transaction) =>
 		tx.moveCall({
 			package: packageAddress,
@@ -1692,7 +2026,7 @@ export function getBaseQuantityIn(options: GetBaseQuantityInOptions) {
 export interface GetQuoteQuantityInArguments {
 	self: RawTransactionArgument<string>;
 	targetBaseQuantity: RawTransactionArgument<number | bigint>;
-	payWithMySo: RawTransactionArgument<boolean>;
+	payWithMyso: RawTransactionArgument<boolean>;
 	balanceManager: RawTransactionArgument<string>;
 }
 export interface GetQuoteQuantityInOptions {
@@ -1702,21 +2036,24 @@ export interface GetQuoteQuantityInOptions {
 		| [
 				self: RawTransactionArgument<string>,
 				targetBaseQuantity: RawTransactionArgument<number | bigint>,
-				payWithMySo: RawTransactionArgument<boolean>,
+				payWithMyso: RawTransactionArgument<boolean>,
 				balanceManager: RawTransactionArgument<string>,
 		  ];
 	typeArguments: [string, string];
 }
 /**
- * Dry run of the quote needed to receive a target base. Uses this trader's
- * execution fee. Returns (0, 0, 0) when the book cannot fill the target.
+ * Dry run to determine the quote quantity needed to buy a target base quantity.
+ * Returns (actual_base_quantity_out, quote_quantity_in, myso_quantity_required)
+ * Returns (0, 0, 0) if insufficient liquidity or if result would be below
+ * min_size.
  */
 export function getQuoteQuantityIn(options: GetQuoteQuantityInOptions) {
 	const packageAddress = options.package ?? '@orderbook/core';
 	const argumentsTypes = [null, 'u64', 'bool', '0x2::clock::Clock', null] satisfies (
-		string | null
+		| string
+		| null
 	)[];
-	const parameterNames = ['self', 'targetBaseQuantity', 'payWithMySo', 'balanceManager'];
+	const parameterNames = ['self', 'targetBaseQuantity', 'payWithMyso', 'balanceManager'];
 	return (tx: Transaction) =>
 		tx.moveCall({
 			package: packageAddress,
@@ -1962,16 +2299,16 @@ export function getAccountOrderDetails(options: GetAccountOrderDetailsOptions) {
 			typeArguments: options.typeArguments,
 		});
 }
-export interface GetOrderMySoPriceArguments {
+export interface GetOrderMysoPriceArguments {
 	self: RawTransactionArgument<string>;
 }
-export interface GetOrderMySoPriceOptions {
+export interface GetOrderMysoPriceOptions {
 	package?: string;
-	arguments: GetOrderMySoPriceArguments | [self: RawTransactionArgument<string>];
+	arguments: GetOrderMysoPriceArguments | [self: RawTransactionArgument<string>];
 	typeArguments: [string, string];
 }
-/** Return the MYUSD (fee) price for the pool. */
-export function getOrderMySoPrice(options: GetOrderMySoPriceOptions) {
+/** Return the MYSO price for the pool. */
+export function getOrderMysoPrice(options: GetOrderMysoPriceOptions) {
 	const packageAddress = options.package ?? '@orderbook/core';
 	const argumentsTypes = [null] satisfies (string | null)[];
 	const parameterNames = ['self'];
@@ -1984,15 +2321,15 @@ export function getOrderMySoPrice(options: GetOrderMySoPriceOptions) {
 			typeArguments: options.typeArguments,
 		});
 }
-export interface GetOrderMySoRequiredArguments {
+export interface GetOrderMysoRequiredArguments {
 	self: RawTransactionArgument<string>;
 	baseQuantity: RawTransactionArgument<number | bigint>;
 	price: RawTransactionArgument<number | bigint>;
 }
-export interface GetOrderMySoRequiredOptions {
+export interface GetOrderMysoRequiredOptions {
 	package?: string;
 	arguments:
-		| GetOrderMySoRequiredArguments
+		| GetOrderMysoRequiredArguments
 		| [
 				self: RawTransactionArgument<string>,
 				baseQuantity: RawTransactionArgument<number | bigint>,
@@ -2001,11 +2338,11 @@ export interface GetOrderMySoRequiredOptions {
 	typeArguments: [string, string];
 }
 /**
- * Returns the MYSO required for an order if it's taker or maker given quantity and
+ * Returns the myso required for an order if it's taker or maker given quantity and
  * price Does not account for discounted taker fees Returns (myso_required_taker,
  * myso_required_maker)
  */
-export function getOrderMySoRequired(options: GetOrderMySoRequiredOptions) {
+export function getOrderMysoRequired(options: GetOrderMysoRequiredOptions) {
 	const packageAddress = options.package ?? '@orderbook/core';
 	const argumentsTypes = [null, 'u64', 'u64'] satisfies (string | null)[];
 	const parameterNames = ['self', 'baseQuantity', 'price'];
@@ -2052,7 +2389,7 @@ export interface CanPlaceLimitOrderArguments {
 	price: RawTransactionArgument<number | bigint>;
 	quantity: RawTransactionArgument<number | bigint>;
 	isBid: RawTransactionArgument<boolean>;
-	payWithMySo: RawTransactionArgument<boolean>;
+	payWithMyso: RawTransactionArgument<boolean>;
 	expireTimestamp: RawTransactionArgument<number | bigint>;
 }
 export interface CanPlaceLimitOrderOptions {
@@ -2065,7 +2402,7 @@ export interface CanPlaceLimitOrderOptions {
 				price: RawTransactionArgument<number | bigint>,
 				quantity: RawTransactionArgument<number | bigint>,
 				isBid: RawTransactionArgument<boolean>,
-				payWithMySo: RawTransactionArgument<boolean>,
+				payWithMyso: RawTransactionArgument<boolean>,
 				expireTimestamp: RawTransactionArgument<number | bigint>,
 		  ];
 	typeArguments: [string, string];
@@ -2094,7 +2431,7 @@ export function canPlaceLimitOrder(options: CanPlaceLimitOrderOptions) {
 		'price',
 		'quantity',
 		'isBid',
-		'payWithMySo',
+		'payWithMyso',
 		'expireTimestamp',
 	];
 	return (tx: Transaction) =>
@@ -2111,7 +2448,7 @@ export interface CanPlaceMarketOrderArguments {
 	balanceManager: RawTransactionArgument<string>;
 	quantity: RawTransactionArgument<number | bigint>;
 	isBid: RawTransactionArgument<boolean>;
-	payWithMySo: RawTransactionArgument<boolean>;
+	payWithMyso: RawTransactionArgument<boolean>;
 }
 export interface CanPlaceMarketOrderOptions {
 	package?: string;
@@ -2122,14 +2459,15 @@ export interface CanPlaceMarketOrderOptions {
 				balanceManager: RawTransactionArgument<string>,
 				quantity: RawTransactionArgument<number | bigint>,
 				isBid: RawTransactionArgument<boolean>,
-				payWithMySo: RawTransactionArgument<boolean>,
+				payWithMyso: RawTransactionArgument<boolean>,
 		  ];
 	typeArguments: [string, string];
 }
 /**
  * Check if a market order can be placed based on balance manager balances. Returns
  * true if the balance manager has sufficient balance (accounting for fees) to
- * place the order, false otherwise. Does not account for discounted taker fees
+ * place the order, false otherwise. The taker fee includes this trader's discount,
+ * the EWMA add-on, and an epoch change.
  */
 export function canPlaceMarketOrder(options: CanPlaceMarketOrderOptions) {
 	const packageAddress = options.package ?? '@orderbook/core';
@@ -2137,7 +2475,7 @@ export function canPlaceMarketOrder(options: CanPlaceMarketOrderOptions) {
 		| string
 		| null
 	)[];
-	const parameterNames = ['self', 'balanceManager', 'quantity', 'isBid', 'payWithMySo'];
+	const parameterNames = ['self', 'balanceManager', 'quantity', 'isBid', 'payWithMyso'];
 	return (tx: Transaction) =>
 		tx.moveCall({
 			package: packageAddress,
@@ -2223,7 +2561,7 @@ export interface PoolTradeParamsOptions {
 }
 /**
  * Returns the trade params for the pool. Returns (taker_fee, maker_fee,
- * stake_required)
+ * stake_required, maker_rebate_share)
  */
 export function poolTradeParams(options: PoolTradeParamsOptions) {
 	const packageAddress = options.package ?? '@orderbook/core';
@@ -2369,73 +2707,6 @@ export function id(options: IdOptions) {
 			package: packageAddress,
 			module: 'pool',
 			function: 'id',
-			arguments: normalizeMoveArguments(options.arguments, argumentsTypes, parameterNames),
-			typeArguments: options.typeArguments,
-		});
-}
-export interface QuoteSwapArguments {
-	self: RawTransactionArgument<string>;
-	balanceManager: RawTransactionArgument<string>;
-	baseQuantity: RawTransactionArgument<number | bigint>;
-	quoteQuantity: RawTransactionArgument<number | bigint>;
-	payWithMySo: RawTransactionArgument<boolean>;
-}
-export interface QuoteSwapOptions {
-	package?: string;
-	arguments:
-		| QuoteSwapArguments
-		| [
-				self: RawTransactionArgument<string>,
-				balanceManager: RawTransactionArgument<string>,
-				baseQuantity: RawTransactionArgument<number | bigint>,
-				quoteQuantity: RawTransactionArgument<number | bigint>,
-				payWithMySo: RawTransactionArgument<boolean>,
-		  ];
-	typeArguments: [string, string];
-}
-/** Quote a swap. `TxContext` is injected and is not an argument. */
-export function quoteSwap(options: QuoteSwapOptions) {
-	const packageAddress = options.package ?? '@orderbook/core';
-	const argumentsTypes = [null, null, 'u64', 'u64', 'bool', '0x2::clock::Clock'] satisfies (
-		string | null
-	)[];
-	const parameterNames = [
-		'self',
-		'balanceManager',
-		'baseQuantity',
-		'quoteQuantity',
-		'payWithMySo',
-	];
-	return (tx: Transaction) =>
-		tx.moveCall({
-			package: packageAddress,
-			module: 'pool',
-			function: 'quote_swap',
-			arguments: normalizeMoveArguments(options.arguments, argumentsTypes, parameterNames),
-			typeArguments: options.typeArguments,
-		});
-}
-export interface AccrueUnrebatedFeesArguments {
-	self: RawTransactionArgument<string>;
-	registry: RawTransactionArgument<string>;
-}
-export interface AccrueUnrebatedFeesOptions {
-	package?: string;
-	arguments:
-		| AccrueUnrebatedFeesArguments
-		| [self: RawTransactionArgument<string>, registry: RawTransactionArgument<string>];
-	typeArguments: [string, string];
-}
-/** Permissionless deposit of finalized haircuts into the registry treasury bag. */
-export function accrueUnrebatedFees(options: AccrueUnrebatedFeesOptions) {
-	const packageAddress = options.package ?? '@orderbook/core';
-	const argumentsTypes = [null, null] satisfies (string | null)[];
-	const parameterNames = ['self', 'registry'];
-	return (tx: Transaction) =>
-		tx.moveCall({
-			package: packageAddress,
-			module: 'pool',
-			function: 'accrue_unrebated_fees',
 			arguments: normalizeMoveArguments(options.arguments, argumentsTypes, parameterNames),
 			typeArguments: options.typeArguments,
 		});

@@ -42,6 +42,7 @@ export const ProposalEvent = new MoveStruct({
 		taker_fee: bcs.u64(),
 		maker_fee: bcs.u64(),
 		stake_required: bcs.u64(),
+		maker_rebate_share: bcs.u64(),
 	},
 });
 export const VoteEvent = new MoveStruct({
@@ -62,15 +63,6 @@ export const RebateEventV2 = new MoveStruct({
 		balance_manager_id: bcs.Address,
 		epoch: bcs.u64(),
 		claim_amount: balances.Balances,
-	},
-});
-export const RebateEvent = new MoveStruct({
-	name: `${$moduleName}::RebateEvent`,
-	fields: {
-		pool_id: bcs.Address,
-		balance_manager_id: bcs.Address,
-		epoch: bcs.u64(),
-		claim_amount: bcs.u64(),
 	},
 });
 export const TakerFeePenaltyApplied = new MoveStruct({

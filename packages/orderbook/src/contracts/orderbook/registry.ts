@@ -5,19 +5,13 @@
 /** Registry holds all created pools. */
 
 import { MoveStruct, normalizeMoveArguments, type RawTransactionArgument } from '../utils/index.js';
-import { bcs } from '@socialproof/myso/bcs';
+import { bcs, type BcsType } from '@socialproof/myso/bcs';
 import { type Transaction } from '@socialproof/myso/transactions';
 import * as versioned from './deps/myso/versioned.js';
 import * as vec_set from './deps/myso/vec_set.js';
 import * as bag from './deps/myso/bag.js';
 import * as type_name from './deps/std/type_name.js';
 const $moduleName = '@orderbook/core::registry';
-export const REGISTRY = new MoveStruct({
-	name: `${$moduleName}::REGISTRY`,
-	fields: {
-		dummy_field: bcs.bool(),
-	},
-});
 export const OrderbookAdminCap = new MoveStruct({
 	name: `${$moduleName}::OrderbookAdminCap`,
 	fields: {
@@ -36,15 +30,8 @@ export const RegistryInner = new MoveStruct({
 	fields: {
 		allowed_versions: vec_set.VecSet(bcs.u64()),
 		pools: bag.Bag,
-		treasury_address: bcs.Address,
-	},
-});
-export const OrderbookTreasuryWithdrawn = new MoveStruct({
-	name: `${$moduleName}::OrderbookTreasuryWithdrawn`,
-	fields: {
-		registry_id: bcs.Address,
-		coin_type: type_name.TypeName,
-		amount: bcs.u64(),
+		pool_ids: bcs.vector(bcs.Address),
+		ecosystem_treasury: bcs.option(bcs.Address),
 	},
 });
 export const PoolKey = new MoveStruct({
@@ -70,6 +57,13 @@ export const AppKey = new MoveStruct({
 	name: `${$moduleName}::AppKey<phantom App>`,
 	fields: {
 		dummy_field: bcs.bool(),
+	},
+});
+export const FeeRecipient = new MoveStruct({
+	name: `${$moduleName}::FeeRecipient`,
+	fields: {
+		treasury: bcs.Address,
+		wallet: bcs.Address,
 	},
 });
 export interface AuthorizeAppArguments {
@@ -147,35 +141,123 @@ export function assertAppIsAuthorized(options: AssertAppIsAuthorizedOptions) {
 			typeArguments: options.typeArguments,
 		});
 }
-export interface SetTreasuryAddressArguments {
-	self: RawTransactionArgument<string>;
-	treasuryAddress: RawTransactionArgument<string>;
-	Cap: RawTransactionArgument<string>;
+export interface CreateOrderbookAdminCapForBootstrapArguments {
+	BootstrapKey: RawTransactionArgument<string>;
 }
-export interface SetTreasuryAddressOptions {
+export interface CreateOrderbookAdminCapForBootstrapOptions {
 	package?: string;
 	arguments:
-		| SetTreasuryAddressArguments
-		| [
-				self: RawTransactionArgument<string>,
-				treasuryAddress: RawTransactionArgument<string>,
-				Cap: RawTransactionArgument<string>,
-		  ];
+		| CreateOrderbookAdminCapForBootstrapArguments
+		| [BootstrapKey: RawTransactionArgument<string>];
 }
 /**
- * Sets the treasury address where the pool creation fees are sent By default, the
- * treasury address is the publisher of the orderbook package
+ * Create OrderbookAdminCap for bootstrap (called by bootstrap module). Requires
+ * BootstrapKey parameter for security; bootstrap entry asserts single use before
+ * calling.
  */
-export function setTreasuryAddress(options: SetTreasuryAddressOptions) {
+export function createOrderbookAdminCapForBootstrap(
+	options: CreateOrderbookAdminCapForBootstrapOptions,
+) {
 	const packageAddress = options.package ?? '@orderbook/core';
-	const argumentsTypes = [null, 'address', null] satisfies (string | null)[];
-	const parameterNames = ['self', 'treasuryAddress', 'Cap'];
+	const argumentsTypes = [null] satisfies (string | null)[];
+	const parameterNames = ['BootstrapKey'];
 	return (tx: Transaction) =>
 		tx.moveCall({
 			package: packageAddress,
 			module: 'registry',
-			function: 'set_treasury_address',
+			function: 'create_orderbook_admin_cap_for_bootstrap',
 			arguments: normalizeMoveArguments(options.arguments, argumentsTypes, parameterNames),
+		});
+}
+export interface BindEcosystemTreasuryArguments<Route extends BcsType<any>> {
+	self: RawTransactionArgument<string>;
+	Route: RawTransactionArgument<Route>;
+	treasury: RawTransactionArgument<string>;
+}
+export interface BindEcosystemTreasuryOptions<Route extends BcsType<any>> {
+	package?: string;
+	arguments:
+		| BindEcosystemTreasuryArguments<Route>
+		| [
+				self: RawTransactionArgument<string>,
+				Route: RawTransactionArgument<Route>,
+				treasury: RawTransactionArgument<string>,
+		  ];
+	typeArguments: [string];
+}
+/**
+ * Social bootstrap binds the treasury identity once. Payout wallets are resolved
+ * per transaction, and an orderbook admin cannot substitute a different treasury.
+ */
+export function bindEcosystemTreasury<Route extends BcsType<any>>(
+	options: BindEcosystemTreasuryOptions<Route>,
+) {
+	const packageAddress = options.package ?? '@orderbook/core';
+	const argumentsTypes = [null, `${options.typeArguments[0]}`, '0x2::object::ID'] satisfies (
+		| string
+		| null
+	)[];
+	const parameterNames = ['self', 'Route', 'treasury'];
+	return (tx: Transaction) =>
+		tx.moveCall({
+			package: packageAddress,
+			module: 'registry',
+			function: 'bind_ecosystem_treasury',
+			arguments: normalizeMoveArguments(options.arguments, argumentsTypes, parameterNames),
+			typeArguments: options.typeArguments,
+		});
+}
+export interface EcosystemTreasuryIdArguments {
+	self: RawTransactionArgument<string>;
+}
+export interface EcosystemTreasuryIdOptions {
+	package?: string;
+	arguments: EcosystemTreasuryIdArguments | [self: RawTransactionArgument<string>];
+}
+export function ecosystemTreasuryId(options: EcosystemTreasuryIdOptions) {
+	const packageAddress = options.package ?? '@orderbook/core';
+	const argumentsTypes = [null] satisfies (string | null)[];
+	const parameterNames = ['self'];
+	return (tx: Transaction) =>
+		tx.moveCall({
+			package: packageAddress,
+			module: 'registry',
+			function: 'ecosystem_treasury_id',
+			arguments: normalizeMoveArguments(options.arguments, argumentsTypes, parameterNames),
+		});
+}
+export interface NewFeeRecipientArguments<Route extends BcsType<any>> {
+	Route: RawTransactionArgument<Route>;
+	treasury: RawTransactionArgument<string>;
+	wallet: RawTransactionArgument<string>;
+}
+export interface NewFeeRecipientOptions<Route extends BcsType<any>> {
+	package?: string;
+	arguments:
+		| NewFeeRecipientArguments<Route>
+		| [
+				Route: RawTransactionArgument<Route>,
+				treasury: RawTransactionArgument<string>,
+				wallet: RawTransactionArgument<string>,
+		  ];
+	typeArguments: [string];
+}
+export function newFeeRecipient<Route extends BcsType<any>>(
+	options: NewFeeRecipientOptions<Route>,
+) {
+	const packageAddress = options.package ?? '@orderbook/core';
+	const argumentsTypes = [`${options.typeArguments[0]}`, '0x2::object::ID', 'address'] satisfies (
+		| string
+		| null
+	)[];
+	const parameterNames = ['Route', 'treasury', 'wallet'];
+	return (tx: Transaction) =>
+		tx.moveCall({
+			package: packageAddress,
+			module: 'registry',
+			function: 'new_fee_recipient',
+			arguments: normalizeMoveArguments(options.arguments, argumentsTypes, parameterNames),
+			typeArguments: options.typeArguments,
 		});
 }
 export interface EnableVersionArguments {
@@ -359,33 +441,34 @@ export function isStablecoin(options: IsStablecoinOptions) {
 			arguments: normalizeMoveArguments(options.arguments, argumentsTypes, parameterNames),
 		});
 }
-export interface WithdrawAccruedArguments {
+export interface PoolIdsArguments {
 	self: RawTransactionArgument<string>;
-	cap: RawTransactionArgument<string>;
-	amount: RawTransactionArgument<number | bigint>;
+	start: RawTransactionArgument<number | bigint>;
+	limit: RawTransactionArgument<number | bigint>;
 }
-export interface WithdrawAccruedOptions {
+export interface PoolIdsOptions {
 	package?: string;
 	arguments:
-		| WithdrawAccruedArguments
+		| PoolIdsArguments
 		| [
 				self: RawTransactionArgument<string>,
-				cap: RawTransactionArgument<string>,
-				amount: RawTransactionArgument<number | bigint>,
+				start: RawTransactionArgument<number | bigint>,
+				limit: RawTransactionArgument<number | bigint>,
 		  ];
-	typeArguments: [string];
 }
-/** Returns `Coin<T>`. The binding does not transfer it. `TxContext` is injected. */
-export function withdrawAccrued(options: WithdrawAccruedOptions) {
+/**
+ * Enumerate every created pool, including unregistered pools with outstanding
+ * fees.
+ */
+export function poolIds(options: PoolIdsOptions) {
 	const packageAddress = options.package ?? '@orderbook/core';
-	const argumentsTypes = [null, null, 'u64'] satisfies (string | null)[];
-	const parameterNames = ['self', 'cap', 'amount'];
+	const argumentsTypes = [null, 'u64', 'u64'] satisfies (string | null)[];
+	const parameterNames = ['self', 'start', 'limit'];
 	return (tx: Transaction) =>
 		tx.moveCall({
 			package: packageAddress,
 			module: 'registry',
-			function: 'withdraw_accrued',
+			function: 'pool_ids',
 			arguments: normalizeMoveArguments(options.arguments, argumentsTypes, parameterNames),
-			typeArguments: options.typeArguments,
 		});
 }
