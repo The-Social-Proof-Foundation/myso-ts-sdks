@@ -1,5 +1,11 @@
 # @socialproof/contra
 
+## 0.1.1
+
+### Patch Changes
+
+- Republish 0.1.0 with real dependency versions; 0.1.0 shipped `workspace:^` ranges that fail to install outside this repo.
+
 ## 0.1.0
 
 ### Minor Changes
