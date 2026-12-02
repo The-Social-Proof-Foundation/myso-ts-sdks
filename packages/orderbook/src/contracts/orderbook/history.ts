@@ -3,10 +3,8 @@
  **************************************************************/
 
 /**
- * History module tracks the volume data for the current epoch and past epochs. It
- * also tracks past trade params. Past maker fees are used to calculate fills for
- * old orders. Maker rebates are permanently reserved from each eligible maker's
- * own matched taker fees, with no age or volume phaseout.
+ * History module tracks the volume and fee data for the current epoch and past
+ * epochs. Past maker fees are used to calculate fills for old orders.
  */
 
 import { MoveStruct } from '../utils/index.js';
@@ -19,17 +17,9 @@ export const Volumes = new MoveStruct({
 	name: `${$moduleName}::Volumes`,
 	fields: {
 		total_volume: bcs.u128(),
-		total_staked_volume: bcs.u128(),
 		total_fees_collected: balances.Balances,
-		reserved_rebates: balances.Balances,
+		maker_rebates_paid: balances.Balances,
 		trade_params: trade_params.TradeParams,
-	},
-});
-export const MakerEpoch = new MoveStruct({
-	name: `${$moduleName}::MakerEpoch`,
-	fields: {
-		epoch: bcs.u64(),
-		maker: bcs.Address,
 	},
 });
 export const History = new MoveStruct({
@@ -38,15 +28,6 @@ export const History = new MoveStruct({
 		epoch: bcs.u64(),
 		volumes: Volumes,
 		historic_volumes: table.Table,
-		maker_rebates: table.Table,
-		current_makers: bcs.vector(MakerEpoch),
-		pending_makers: bcs.vector(MakerEpoch),
-	},
-});
-export const MakerRebates = new MoveStruct({
-	name: `${$moduleName}::MakerRebates`,
-	fields: {
-		rebates: balances.Balances,
 	},
 });
 export const EpochData = new MoveStruct({
@@ -55,13 +36,14 @@ export const EpochData = new MoveStruct({
 		epoch: bcs.u64(),
 		pool_id: bcs.Address,
 		total_volume: bcs.u128(),
-		total_staked_volume: bcs.u128(),
 		base_fees_collected: bcs.u64(),
 		quote_fees_collected: bcs.u64(),
 		myso_fees_collected: bcs.u64(),
+		base_maker_rebates: bcs.u64(),
+		quote_maker_rebates: bcs.u64(),
+		myso_maker_rebates: bcs.u64(),
 		taker_fee: bcs.u64(),
 		maker_fee: bcs.u64(),
-		stake_required: bcs.u64(),
 		maker_rebate_share: bcs.u64(),
 	},
 });

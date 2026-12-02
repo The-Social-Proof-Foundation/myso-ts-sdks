@@ -17,11 +17,6 @@ export const Account = new MoveStruct({
 		open_orders: vec_set.VecSet(bcs.u128()),
 		taker_volume: bcs.u128(),
 		maker_volume: bcs.u128(),
-		active_stake: bcs.u64(),
-		inactive_stake: bcs.u64(),
-		created_proposal: bcs.bool(),
-		voted_proposal: bcs.option(bcs.Address),
-		unclaimed_rebates: balances.Balances,
 		settled_balances: balances.Balances,
 		owed_balances: balances.Balances,
 	},
@@ -102,25 +97,6 @@ export function totalVolume(options: TotalVolumeOptions) {
 			arguments: normalizeMoveArguments(options.arguments, argumentsTypes, parameterNames),
 		});
 }
-export interface ActiveStakeArguments {
-	self: RawTransactionArgument<string>;
-}
-export interface ActiveStakeOptions {
-	package?: string;
-	arguments: ActiveStakeArguments | [self: RawTransactionArgument<string>];
-}
-export function activeStake(options: ActiveStakeOptions) {
-	const packageAddress = options.package ?? '@orderbook/core';
-	const argumentsTypes = [null] satisfies (string | null)[];
-	const parameterNames = ['self'];
-	return (tx: Transaction) =>
-		tx.moveCall({
-			package: packageAddress,
-			module: 'account',
-			function: 'active_stake',
-			arguments: normalizeMoveArguments(options.arguments, argumentsTypes, parameterNames),
-		});
-}
 export interface EpochArguments {
 	self: RawTransactionArgument<string>;
 }
@@ -137,63 +113,6 @@ export function epoch(options: EpochOptions) {
 			package: packageAddress,
 			module: 'account',
 			function: 'epoch',
-			arguments: normalizeMoveArguments(options.arguments, argumentsTypes, parameterNames),
-		});
-}
-export interface InactiveStakeArguments {
-	self: RawTransactionArgument<string>;
-}
-export interface InactiveStakeOptions {
-	package?: string;
-	arguments: InactiveStakeArguments | [self: RawTransactionArgument<string>];
-}
-export function inactiveStake(options: InactiveStakeOptions) {
-	const packageAddress = options.package ?? '@orderbook/core';
-	const argumentsTypes = [null] satisfies (string | null)[];
-	const parameterNames = ['self'];
-	return (tx: Transaction) =>
-		tx.moveCall({
-			package: packageAddress,
-			module: 'account',
-			function: 'inactive_stake',
-			arguments: normalizeMoveArguments(options.arguments, argumentsTypes, parameterNames),
-		});
-}
-export interface CreatedProposalArguments {
-	self: RawTransactionArgument<string>;
-}
-export interface CreatedProposalOptions {
-	package?: string;
-	arguments: CreatedProposalArguments | [self: RawTransactionArgument<string>];
-}
-export function createdProposal(options: CreatedProposalOptions) {
-	const packageAddress = options.package ?? '@orderbook/core';
-	const argumentsTypes = [null] satisfies (string | null)[];
-	const parameterNames = ['self'];
-	return (tx: Transaction) =>
-		tx.moveCall({
-			package: packageAddress,
-			module: 'account',
-			function: 'created_proposal',
-			arguments: normalizeMoveArguments(options.arguments, argumentsTypes, parameterNames),
-		});
-}
-export interface VotedProposalArguments {
-	self: RawTransactionArgument<string>;
-}
-export interface VotedProposalOptions {
-	package?: string;
-	arguments: VotedProposalArguments | [self: RawTransactionArgument<string>];
-}
-export function votedProposal(options: VotedProposalOptions) {
-	const packageAddress = options.package ?? '@orderbook/core';
-	const argumentsTypes = [null] satisfies (string | null)[];
-	const parameterNames = ['self'];
-	return (tx: Transaction) =>
-		tx.moveCall({
-			package: packageAddress,
-			module: 'account',
-			function: 'voted_proposal',
 			arguments: normalizeMoveArguments(options.arguments, argumentsTypes, parameterNames),
 		});
 }

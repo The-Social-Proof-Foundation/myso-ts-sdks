@@ -293,6 +293,52 @@ export class OrderbookAdminContract {
 	};
 
 	/**
+	 * @description Schedule a pool's taker fee for the next epoch. Bounded on chain to
+	 * 1-10 bps for volatile pools and 0.1-1 bps for stable pools.
+	 * @param {string} poolKey The key to identify the pool
+	 * @param {number} takerFee Taker fee as a fraction, e.g. 0.001 for 10 bps
+	 * @returns A function that takes a Transaction object
+	 */
+	setTakerFee = (poolKey: string, takerFee: number) => (tx: Transaction) => {
+		const pool = this.#config.getPool(poolKey);
+		const baseCoin = this.#config.getCoin(pool.baseCoin);
+		const quoteCoin = this.#config.getCoin(pool.quoteCoin);
+
+		tx.moveCall({
+			target: `${this.#config.ORDERBOOK_PACKAGE_ID}::pool::set_taker_fee_admin`,
+			arguments: [
+				tx.object(pool.address),
+				tx.object(this.#adminCap()),
+				tx.pure.u64(Math.round(takerFee * FLOAT_SCALAR)),
+			],
+			typeArguments: [baseCoin.type, quoteCoin.type],
+		});
+	};
+
+	/**
+	 * @description Schedule the share of each fill's taker fee a pool pays the filled maker,
+	 * starting next epoch. Bounded on chain to 0.5-0.9.
+	 * @param {string} poolKey The key to identify the pool
+	 * @param {number} share Maker share as a fraction, e.g. 0.7 for 70%
+	 * @returns A function that takes a Transaction object
+	 */
+	setMakerRebateShare = (poolKey: string, share: number) => (tx: Transaction) => {
+		const pool = this.#config.getPool(poolKey);
+		const baseCoin = this.#config.getCoin(pool.baseCoin);
+		const quoteCoin = this.#config.getCoin(pool.quoteCoin);
+
+		tx.moveCall({
+			target: `${this.#config.ORDERBOOK_PACKAGE_ID}::pool::set_maker_rebate_share_admin`,
+			arguments: [
+				tx.object(pool.address),
+				tx.object(this.#adminCap()),
+				tx.pure.u64(Math.round(share * FLOAT_SCALAR)),
+			],
+			typeArguments: [baseCoin.type, quoteCoin.type],
+		});
+	};
+
+	/**
 	 * @description Authorize the MarginApp to access protected features of Orderbook
 	 * @returns A function that takes a Transaction object
 	 */

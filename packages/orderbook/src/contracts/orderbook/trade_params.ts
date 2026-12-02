@@ -12,8 +12,7 @@ export const TradeParams = new MoveStruct({
 	fields: {
 		taker_fee: bcs.u64(),
 		maker_fee: bcs.u64(),
-		stake_required: bcs.u64(),
-		/** Fraction of each eligible fill's taker fee, scaled by 1e9. */
+		/** Fraction of each fill's taker fee credited to the filled maker, scaled by 1e9. */
 		maker_rebate_share: bcs.u64(),
 	},
 });

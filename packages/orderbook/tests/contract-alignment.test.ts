@@ -37,6 +37,14 @@ const deletedMoveFunctions = [
 	'referral_max_multiplier',
 	'referral_multiplier',
 	'referral_df_key',
+	'stake',
+	'unstake',
+	'submit_proposal',
+	'vote',
+	'claim_rebates',
+	'finalize_maker_rebates',
+	'fee_collection_status',
+	'quorum',
 ];
 
 describe('orderbook SDK matches current contracts', () => {
@@ -71,18 +79,19 @@ describe('orderbook SDK matches current contracts', () => {
 		expect(tx).toContain('POOL_CREATION_FEE_MYSO');
 	});
 
-	it('passes the balance manager after the clock on quote views', () => {
+	it('quote views take no balance manager because the fee is the same for every trader', () => {
 		const quantity = poolBindings.slice(
 			Math.max(0, poolBindings.indexOf("function: 'get_quantity_out'") - 800),
 			poolBindings.indexOf("function: 'get_quantity_out'") + 40,
 		);
-		expect(quantity).toContain("'0x2::clock::Clock', null");
-		expect(quantity).toContain("'balanceManager'");
+		expect(quantity).toContain("'0x2::clock::Clock'");
+		expect(quantity).not.toContain("'balanceManager'");
 		const quoteIn = poolBindings.slice(
 			Math.max(0, poolBindings.indexOf("function: 'get_quote_quantity_in'") - 800),
 			poolBindings.indexOf("function: 'get_quote_quantity_in'") + 40,
 		);
-		expect(quoteIn).toContain("'0x2::clock::Clock', null");
+		expect(quoteIn).toContain("'0x2::clock::Clock'");
+		expect(quoteIn).not.toContain("'balanceManager'");
 	});
 
 	it('serializes fee layouts in Move field order', () => {
@@ -93,6 +102,14 @@ describe('orderbook SDK matches current contracts', () => {
 		expect(fill).toContain('taker_fee_is_myso: bcs.bool()');
 		expect(fill).toContain('taker_fee_asset: bcs.u8()');
 		expect(fill).toContain('maker_fee_asset: bcs.u8()');
+		expect(fill).toContain('maker_rebate: bcs.u64()');
+		expect(fill.indexOf('taker_fee_asset: bcs.u8()')).toBeLessThan(
+			fill.indexOf('maker_rebate: bcs.u64()'),
+		);
+		expect(orderInfo).toContain('maker_rebate: bcs.u64()');
+		expect(history).not.toContain('stake');
+		expect(read('src/contracts/orderbook/account.ts')).not.toContain('unclaimed_rebates');
+		expect(read('src/contracts/orderbook/trade_params.ts')).not.toContain('stake_required');
 		expect(orderInfo).toContain('fee_is_myso: bcs.bool()');
 		expect(poolBindings).toContain('pay_with_myso: bcs.bool()');
 		expect(poolBindings).toContain('myso_required: bcs.u64()');
@@ -144,13 +161,15 @@ describe('orderbook SDK matches current contracts', () => {
 		expect(config).toContain('ECOSYSTEM_TREASURY_ID');
 	});
 
-	it('settles fees on-chain with no registry treasury or sync calls', () => {
-		expect(tx).toContain('::pool::finalize_maker_rebates');
+	it('settles fees on-chain with no registry treasury, sync, stake or claim calls', () => {
 		expect(tx).not.toContain('accrue_unrebated_fees');
 		expect(tx).not.toContain('forward_received_coin');
-		expect(poolBindings).toContain("function: 'finalize_maker_rebates'");
 		expect(poolBindings).not.toContain("function: 'accrue_unrebated_fees'");
-		expect(poolBindings).toContain("'maxMakers'");
+		const adminTx = read('src/transactions/orderbookAdmin.ts');
+		expect(poolBindings).toContain("function: 'set_maker_rebate_share_admin'");
+		expect(poolBindings).toContain("function: 'set_taker_fee_admin'");
+		expect(adminTx).toContain('::pool::set_maker_rebate_share_admin');
+		expect(adminTx).toContain('::pool::set_taker_fee_admin');
 		const registry = read('src/contracts/orderbook/registry.ts');
 		const admin = read('src/transactions/orderbookAdmin.ts');
 		for (const removed of [

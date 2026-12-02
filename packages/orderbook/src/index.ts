@@ -16,7 +16,6 @@ export { BalanceManagerContract } from './transactions/balanceManager.js';
 export { OrderbookContract } from './transactions/orderbook.js';
 export { OrderbookAdminContract } from './transactions/orderbookAdmin.js';
 export { FlashLoanContract } from './transactions/flashLoans.js';
-export { GovernanceContract } from './transactions/governance.js';
 
 // Margin trading contracts
 export { MarginAdminContract } from './transactions/marginAdmin.js';
@@ -49,8 +48,6 @@ export type {
 	PlaceMarginLimitOrderParams,
 	PlaceMarginMarketOrderParams,
 	SwapParams,
-	ProposalParams,
-	MarginProposalParams,
 	CreatePoolAdminParams,
 	CreatePermissionlessPoolParams,
 	SetEwmaParams,

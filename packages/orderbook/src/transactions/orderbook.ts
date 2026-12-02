@@ -332,26 +332,6 @@ export class OrderbookContract {
 		});
 	};
 
-	/**
-	 * @description Claim rebates for a balance manager
-	 * @param {string} poolKey The key to identify the pool
-	 * @param {string} balanceManagerKey The key to identify the BalanceManager
-	 * @returns A function that takes a Transaction object
-	 */
-	claimRebates = (poolKey: string, balanceManagerKey: string) => (tx: Transaction) => {
-		const pool = this.#config.getPool(poolKey);
-		const balanceManager = this.#config.getBalanceManager(balanceManagerKey);
-		const baseCoin = this.#config.getCoin(pool.baseCoin);
-		const quoteCoin = this.#config.getCoin(pool.quoteCoin);
-		const tradeProof = tx.add(this.#config.balanceManager.generateProof(balanceManagerKey));
-
-		tx.moveCall({
-			target: `${this.#config.ORDERBOOK_PACKAGE_ID}::pool::claim_rebates`,
-			arguments: [tx.object(pool.address), tx.object(balanceManager.address), tradeProof],
-			typeArguments: [baseCoin.type, quoteCoin.type],
-		});
-	};
-
 	updatePoolAllowedVersions = (poolKey: string) => (tx: Transaction) => {
 		const pool = this.#config.getPool(poolKey);
 		const baseCoin = this.#config.getCoin(pool.baseCoin);
@@ -433,49 +413,41 @@ export class OrderbookContract {
 	 * @param {number} baseQuantity Base quantity to convert
 	 * @returns A function that takes a Transaction object
 	 */
-	getQuoteQuantityOut =
-		(poolKey: string, balanceManagerKey: string, baseQuantity: number) => (tx: Transaction) => {
-			const pool = this.#config.getPool(poolKey);
-			const manager = this.#config.getBalanceManager(balanceManagerKey);
-			const baseCoin = this.#config.getCoin(pool.baseCoin);
-			const quoteCoin = this.#config.getCoin(pool.quoteCoin);
+	getQuoteQuantityOut = (poolKey: string, baseQuantity: number) => (tx: Transaction) => {
+		const pool = this.#config.getPool(poolKey);
+		const baseCoin = this.#config.getCoin(pool.baseCoin);
+		const quoteCoin = this.#config.getCoin(pool.quoteCoin);
 
-			tx.moveCall({
-				target: `${this.#config.ORDERBOOK_PACKAGE_ID}::pool::get_quote_quantity_out`,
-				arguments: [
-					tx.object(pool.address),
-					tx.pure.u64(Math.round(baseQuantity * baseCoin.scalar)),
-					tx.object.clock(),
-					tx.object(manager.address),
-				],
-				typeArguments: [baseCoin.type, quoteCoin.type],
-			});
-		};
+		tx.moveCall({
+			target: `${this.#config.ORDERBOOK_PACKAGE_ID}::pool::get_quote_quantity_out`,
+			arguments: [
+				tx.object(pool.address),
+				tx.pure.u64(Math.round(baseQuantity * baseCoin.scalar)),
+				tx.object.clock(),
+			],
+			typeArguments: [baseCoin.type, quoteCoin.type],
+		});
+	};
 
-	getBaseQuantityOut =
-		(poolKey: string, balanceManagerKey: string, quoteQuantity: number) => (tx: Transaction) => {
-			const pool = this.#config.getPool(poolKey);
-			const manager = this.#config.getBalanceManager(balanceManagerKey);
-			const baseCoin = this.#config.getCoin(pool.baseCoin);
-			const quoteCoin = this.#config.getCoin(pool.quoteCoin);
+	getBaseQuantityOut = (poolKey: string, quoteQuantity: number) => (tx: Transaction) => {
+		const pool = this.#config.getPool(poolKey);
+		const baseCoin = this.#config.getCoin(pool.baseCoin);
+		const quoteCoin = this.#config.getCoin(pool.quoteCoin);
 
-			tx.moveCall({
-				target: `${this.#config.ORDERBOOK_PACKAGE_ID}::pool::get_base_quantity_out`,
-				arguments: [
-					tx.object(pool.address),
-					tx.pure.u64(Math.round(quoteQuantity * quoteCoin.scalar)),
-					tx.object.clock(),
-					tx.object(manager.address),
-				],
-				typeArguments: [baseCoin.type, quoteCoin.type],
-			});
-		};
+		tx.moveCall({
+			target: `${this.#config.ORDERBOOK_PACKAGE_ID}::pool::get_base_quantity_out`,
+			arguments: [
+				tx.object(pool.address),
+				tx.pure.u64(Math.round(quoteQuantity * quoteCoin.scalar)),
+				tx.object.clock(),
+			],
+			typeArguments: [baseCoin.type, quoteCoin.type],
+		});
+	};
 
 	getQuantityOut =
-		(poolKey: string, balanceManagerKey: string, baseQuantity: number, quoteQuantity: number) =>
-		(tx: Transaction) => {
+		(poolKey: string, baseQuantity: number, quoteQuantity: number) => (tx: Transaction) => {
 			const pool = this.#config.getPool(poolKey);
-			const manager = this.#config.getBalanceManager(balanceManagerKey);
 			const baseCoin = this.#config.getCoin(pool.baseCoin);
 			const quoteCoin = this.#config.getCoin(pool.quoteCoin);
 
@@ -486,7 +458,6 @@ export class OrderbookContract {
 					tx.pure.u64(Math.round(baseQuantity * baseCoin.scalar)),
 					tx.pure.u64(Math.round(quoteQuantity * quoteCoin.scalar)),
 					tx.object.clock(),
-					tx.object(manager.address),
 				],
 				typeArguments: [baseCoin.type, quoteCoin.type],
 			});
@@ -963,7 +934,7 @@ export class OrderbookContract {
 	};
 
 	/**
-	 * @description Get the trade parameters for a given pool, including taker fee, maker fee, and stake required.
+	 * @description Get the fee parameters in effect for a pool: taker fee, maker fee, and maker rebate share.
 	 * @param {string} poolKey Key of the pool
 	 * @returns A function that takes a Transaction object
 	 */
@@ -1099,9 +1070,8 @@ export class OrderbookContract {
 
 	/** Net quote out when the fee is taken from the asset received. */
 	getQuoteQuantityOutTradingAssetFee =
-		(poolKey: string, balanceManagerKey: string, baseQuantity: number) => (tx: Transaction) => {
+		(poolKey: string, baseQuantity: number) => (tx: Transaction) => {
 			const pool = this.#config.getPool(poolKey);
-			const manager = this.#config.getBalanceManager(balanceManagerKey);
 			const baseCoin = this.#config.getCoin(pool.baseCoin);
 			const quoteCoin = this.#config.getCoin(pool.quoteCoin);
 
@@ -1111,7 +1081,6 @@ export class OrderbookContract {
 					tx.object(pool.address),
 					tx.pure.u64(Math.round(baseQuantity * baseCoin.scalar)),
 					tx.object.clock(),
-					tx.object(manager.address),
 				],
 				typeArguments: [baseCoin.type, quoteCoin.type],
 			});
@@ -1119,9 +1088,8 @@ export class OrderbookContract {
 
 	/** Net base out when the fee is taken from the asset received. */
 	getBaseQuantityOutTradingAssetFee =
-		(poolKey: string, balanceManagerKey: string, quoteQuantity: number) => (tx: Transaction) => {
+		(poolKey: string, quoteQuantity: number) => (tx: Transaction) => {
 			const pool = this.#config.getPool(poolKey);
-			const manager = this.#config.getBalanceManager(balanceManagerKey);
 			const baseCoin = this.#config.getCoin(pool.baseCoin);
 			const quoteCoin = this.#config.getCoin(pool.quoteCoin);
 
@@ -1131,7 +1099,6 @@ export class OrderbookContract {
 					tx.object(pool.address),
 					tx.pure.u64(Math.round(quoteQuantity * quoteCoin.scalar)),
 					tx.object.clock(),
-					tx.object(manager.address),
 				],
 				typeArguments: [baseCoin.type, quoteCoin.type],
 			});
@@ -1139,10 +1106,8 @@ export class OrderbookContract {
 
 	/** Net output when the fee is taken from the asset received. The MYSO fee is zero. */
 	getQuantityOutTradingAssetFee =
-		(poolKey: string, balanceManagerKey: string, baseQuantity: number, quoteQuantity: number) =>
-		(tx: Transaction) => {
+		(poolKey: string, baseQuantity: number, quoteQuantity: number) => (tx: Transaction) => {
 			const pool = this.#config.getPool(poolKey);
-			const manager = this.#config.getBalanceManager(balanceManagerKey);
 			const baseCoin = this.#config.getCoin(pool.baseCoin);
 			const quoteCoin = this.#config.getCoin(pool.quoteCoin);
 
@@ -1153,7 +1118,6 @@ export class OrderbookContract {
 					tx.pure.u64(Math.round(baseQuantity * baseCoin.scalar)),
 					tx.pure.u64(Math.round(quoteQuantity * quoteCoin.scalar)),
 					tx.object.clock(),
-					tx.object(manager.address),
 				],
 				typeArguments: [baseCoin.type, quoteCoin.type],
 			});
@@ -1167,15 +1131,8 @@ export class OrderbookContract {
 	 * @returns A function that takes a Transaction object
 	 */
 	getBaseQuantityIn =
-		(
-			poolKey: string,
-			balanceManagerKey: string,
-			targetQuoteQuantity: number,
-			payWithMySo: boolean,
-		) =>
-		(tx: Transaction) => {
+		(poolKey: string, targetQuoteQuantity: number, payWithMySo: boolean) => (tx: Transaction) => {
 			const pool = this.#config.getPool(poolKey);
-			const manager = this.#config.getBalanceManager(balanceManagerKey);
 			const baseCoin = this.#config.getCoin(pool.baseCoin);
 			const quoteCoin = this.#config.getCoin(pool.quoteCoin);
 
@@ -1186,7 +1143,6 @@ export class OrderbookContract {
 					tx.pure.u64(Math.round(targetQuoteQuantity * quoteCoin.scalar)),
 					tx.pure.bool(payWithMySo),
 					tx.object.clock(),
-					tx.object(manager.address),
 				],
 				typeArguments: [baseCoin.type, quoteCoin.type],
 			});
@@ -1200,15 +1156,8 @@ export class OrderbookContract {
 	 * @returns A function that takes a Transaction object
 	 */
 	getQuoteQuantityIn =
-		(
-			poolKey: string,
-			balanceManagerKey: string,
-			targetBaseQuantity: number,
-			payWithMySo: boolean,
-		) =>
-		(tx: Transaction) => {
+		(poolKey: string, targetBaseQuantity: number, payWithMySo: boolean) => (tx: Transaction) => {
 			const pool = this.#config.getPool(poolKey);
-			const manager = this.#config.getBalanceManager(balanceManagerKey);
 			const baseCoin = this.#config.getCoin(pool.baseCoin);
 			const quoteCoin = this.#config.getCoin(pool.quoteCoin);
 
@@ -1219,7 +1168,6 @@ export class OrderbookContract {
 					tx.pure.u64(Math.round(targetBaseQuantity * baseCoin.scalar)),
 					tx.pure.bool(payWithMySo),
 					tx.object.clock(),
-					tx.object(manager.address),
 				],
 				typeArguments: [baseCoin.type, quoteCoin.type],
 			});
@@ -1297,23 +1245,6 @@ export class OrderbookContract {
 
 		return tx.moveCall({
 			target: `${this.#config.ORDERBOOK_PACKAGE_ID}::pool::pool_trade_params_next`,
-			arguments: [tx.object(pool.address)],
-			typeArguments: [baseCoin.type, quoteCoin.type],
-		});
-	};
-
-	/**
-	 * @description Get the quorum for a pool
-	 * @param {string} poolKey The key to identify the pool
-	 * @returns A function that takes a Transaction object
-	 */
-	quorum = (poolKey: string) => (tx: Transaction) => {
-		const pool = this.#config.getPool(poolKey);
-		const baseCoin = this.#config.getCoin(pool.baseCoin);
-		const quoteCoin = this.#config.getCoin(pool.quoteCoin);
-
-		return tx.moveCall({
-			target: `${this.#config.ORDERBOOK_PACKAGE_ID}::pool::quorum`,
 			arguments: [tx.object(pool.address)],
 			typeArguments: [baseCoin.type, quoteCoin.type],
 		});
@@ -1446,45 +1377,19 @@ export class OrderbookContract {
 		};
 
 	/**
-	 * Credits up to `maxMakers` queued closed-epoch maker rebates, e.g. for an idle pool.
-	 * Trades already do a few of these and pay the ecosystem wallet directly, so this
-	 * moves no funds and needs no fee route.
-	 */
-	finalizeMakerRebates =
-		(poolKey: string, maxMakers: bigint | number = 100) =>
-		(tx: Transaction) => {
-			const pool = this.#config.getPool(poolKey);
-			const baseCoin = this.#config.getCoin(pool.baseCoin);
-			const quoteCoin = this.#config.getCoin(pool.quoteCoin);
-			tx.moveCall({
-				target: `${this.#config.ORDERBOOK_PACKAGE_ID}::pool::finalize_maker_rebates`,
-				arguments: [tx.object(pool.address), tx.pure.u64(maxMakers)],
-				typeArguments: [baseCoin.type, quoteCoin.type],
-			});
-		};
-
-	/**
-	 * Quote a swap for a balance manager. Decoded fields are fee asset, fee amount,
+	 * Quote a swap. Decoded fields are fee asset, fee amount,
 	 * gross and net output, and MYSO required. `TxContext` is not an argument.
 	 */
 	quoteSwap =
-		(
-			poolKey: string,
-			balanceManagerKey: string,
-			baseQuantity: number,
-			quoteQuantity: number,
-			payWithMySo: boolean,
-		) =>
+		(poolKey: string, baseQuantity: number, quoteQuantity: number, payWithMySo: boolean) =>
 		(tx: Transaction) => {
 			const pool = this.#config.getPool(poolKey);
-			const manager = this.#config.getBalanceManager(balanceManagerKey);
 			const baseCoin = this.#config.getCoin(pool.baseCoin);
 			const quoteCoin = this.#config.getCoin(pool.quoteCoin);
 			return tx.moveCall({
 				target: `${this.#config.ORDERBOOK_PACKAGE_ID}::pool::quote_swap`,
 				arguments: [
 					tx.object(pool.address),
-					tx.object(manager.address),
 					tx.pure.u64(Math.round(baseQuantity * baseCoin.scalar)),
 					tx.pure.u64(Math.round(quoteQuantity * quoteCoin.scalar)),
 					tx.pure.bool(payWithMySo),

@@ -55,6 +55,8 @@ export const OrderFilled = new MoveStruct({
 		taker_fee: bcs.u64(),
 		taker_fee_is_myso: bcs.bool(),
 		taker_fee_asset: bcs.u8(),
+		/** Part of `taker_fee` credited to the maker in the same transaction. */
+		maker_rebate: bcs.u64(),
 		maker_fee: bcs.u64(),
 		maker_fee_is_myso: bcs.bool(),
 		maker_fee_asset: bcs.u8(),

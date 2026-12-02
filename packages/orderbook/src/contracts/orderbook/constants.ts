@@ -289,30 +289,30 @@ export function defaultMakerRebateShare(options: DefaultMakerRebateShareOptions 
 			function: 'default_maker_rebate_share',
 		});
 }
-export interface AutoSettleMakersOptions {
+export interface MinMakerRebateShareOptions {
 	package?: string;
 	arguments?: [];
 }
-export function autoSettleMakers(options: AutoSettleMakersOptions = {}) {
+export function minMakerRebateShare(options: MinMakerRebateShareOptions = {}) {
 	const packageAddress = options.package ?? '@orderbook/core';
 	return (tx: Transaction) =>
 		tx.moveCall({
 			package: packageAddress,
 			module: 'constants',
-			function: 'auto_settle_makers',
+			function: 'min_maker_rebate_share',
 		});
 }
-export interface DefaultStakeRequiredOptions {
+export interface MaxMakerRebateShareOptions {
 	package?: string;
 	arguments?: [];
 }
-export function defaultStakeRequired(options: DefaultStakeRequiredOptions = {}) {
+export function maxMakerRebateShare(options: MaxMakerRebateShareOptions = {}) {
 	const packageAddress = options.package ?? '@orderbook/core';
 	return (tx: Transaction) =>
 		tx.moveCall({
 			package: packageAddress,
 			module: 'constants',
-			function: 'default_stake_required',
+			function: 'max_maker_rebate_share',
 		});
 }
 export interface HalfOptions {

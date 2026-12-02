@@ -2,7 +2,10 @@
 // Copyright (c) The Social Proof Foundation, LLC.
 // SPDX-License-Identifier: Apache-2.0
 
-import type { TransactionArgument, TransactionObjectArgument } from '@socialproof/myso/transactions';
+import type {
+	TransactionArgument,
+	TransactionObjectArgument,
+} from '@socialproof/myso/transactions';
 
 // SPDX-License-Identifier: Apache-2.0
 export interface BalanceManager {
@@ -141,20 +144,6 @@ export interface AddConditionalOrderParams {
 	triggerBelowPrice: boolean;
 	triggerPrice: number;
 	pendingOrder: PendingLimitOrderParams | PendingMarketOrderParams;
-}
-
-export interface ProposalParams {
-	poolKey: string;
-	balanceManagerKey: string;
-	takerFee: number;
-	makerFee: number;
-	stakeRequired: number;
-}
-
-export interface MarginProposalParams {
-	takerFee: number;
-	makerFee: number;
-	stakeRequired: number;
 }
 
 export interface SwapParams {

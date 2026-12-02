@@ -2,11 +2,7 @@
 // Copyright (c) The Social Proof Foundation, LLC.
 // SPDX-License-Identifier: Apache-2.0
 import type { Transaction } from '@socialproof/myso/transactions';
-import type {
-	PlaceMarginLimitOrderParams,
-	PlaceMarginMarketOrderParams,
-	MarginProposalParams,
-} from '../types/index.js';
+import type { PlaceMarginLimitOrderParams, PlaceMarginMarketOrderParams } from '../types/index.js';
 
 import type { OrderbookConfig } from '../utils/config.js';
 import { OrderType, SelfMatchingOptions } from '../types/index.js';
@@ -308,126 +304,6 @@ export class PoolProxyContract {
 		const quoteCoin = this.#config.getCoin(pool.quoteCoin);
 		tx.moveCall({
 			target: `${this.#config.MARGIN_PACKAGE_ID}::pool_proxy::withdraw_settled_amounts`,
-			arguments: [
-				tx.object(this.#config.MARGIN_REGISTRY_ID),
-				tx.object(marginManager.address),
-				tx.object(pool.address),
-			],
-			typeArguments: [baseCoin.type, quoteCoin.type],
-		});
-	};
-
-	/**
-	 * @description Stake in the pool
-	 * @param {string} marginManagerKey The key to identify the MarginManager
-	 * @param {number} stakeAmount The amount to stake
-	 * @returns A function that takes a Transaction object
-	 */
-	stake = (marginManagerKey: string, stakeAmount: number) => (tx: Transaction) => {
-		const marginManager = this.#config.getMarginManager(marginManagerKey);
-		const pool = this.#config.getPool(marginManager.poolKey);
-		const baseCoin = this.#config.getCoin(pool.baseCoin);
-		const quoteCoin = this.#config.getCoin(pool.quoteCoin);
-		const mysoCoin = this.#config.getCoin('MYSO');
-		const stakeInput = Math.round(stakeAmount * mysoCoin.scalar);
-		tx.moveCall({
-			target: `${this.#config.MARGIN_PACKAGE_ID}::pool_proxy::stake`,
-			arguments: [
-				tx.object(this.#config.MARGIN_REGISTRY_ID),
-				tx.object(marginManager.address),
-				tx.object(pool.address),
-				tx.pure.u64(stakeInput),
-			],
-			typeArguments: [baseCoin.type, quoteCoin.type],
-		});
-	};
-
-	/**
-	 * @description Unstake from the pool
-	 * @param {string} marginManagerKey The key to identify the MarginManager
-	 * @returns A function that takes a Transaction object
-	 */
-	unstake = (marginManagerKey: string) => (tx: Transaction) => {
-		const marginManager = this.#config.getMarginManager(marginManagerKey);
-		const pool = this.#config.getPool(marginManager.poolKey);
-		const baseCoin = this.#config.getCoin(pool.baseCoin);
-		const quoteCoin = this.#config.getCoin(pool.quoteCoin);
-		tx.moveCall({
-			target: `${this.#config.MARGIN_PACKAGE_ID}::pool_proxy::unstake`,
-			arguments: [
-				tx.object(this.#config.MARGIN_REGISTRY_ID),
-				tx.object(marginManager.address),
-				tx.object(pool.address),
-			],
-			typeArguments: [baseCoin.type, quoteCoin.type],
-		});
-	};
-
-	/**
-	 * @description Submit a proposal
-	 * @param {string} marginManagerKey The key to identify the MarginManager
-	 * @param {MarginProposalParams} params Parameters for the proposal
-	 * @returns A function that takes a Transaction object
-	 */
-	submitProposal =
-		(marginManagerKey: string, params: MarginProposalParams) => (tx: Transaction) => {
-			const { takerFee, makerFee, stakeRequired } = params;
-			const marginManager = this.#config.getMarginManager(marginManagerKey);
-			const pool = this.#config.getPool(marginManager.poolKey);
-			const baseCoin = this.#config.getCoin(pool.baseCoin);
-			const quoteCoin = this.#config.getCoin(pool.quoteCoin);
-			const stakeInput = Math.round(stakeRequired * FLOAT_SCALAR);
-			const takerFeeInput = Math.round(takerFee * FLOAT_SCALAR);
-			const makerFeeInput = Math.round(makerFee * FLOAT_SCALAR);
-			tx.moveCall({
-				target: `${this.#config.MARGIN_PACKAGE_ID}::pool_proxy::submit_proposal`,
-				arguments: [
-					tx.object(this.#config.MARGIN_REGISTRY_ID),
-					tx.object(marginManager.address),
-					tx.object(pool.address),
-					tx.pure.u64(takerFeeInput),
-					tx.pure.u64(makerFeeInput),
-					tx.pure.u64(stakeInput),
-				],
-				typeArguments: [baseCoin.type, quoteCoin.type],
-			});
-		};
-
-	/**
-	 * @description Vote on a proposal
-	 * @param {string} marginManagerKey The key to identify the MarginManager
-	 * @param {string} proposalId The ID of the proposal to vote on
-	 * @returns A function that takes a Transaction object
-	 */
-	vote = (marginManagerKey: string, proposalId: string) => (tx: Transaction) => {
-		const marginManager = this.#config.getMarginManager(marginManagerKey);
-		const pool = this.#config.getPool(marginManager.poolKey);
-		const baseCoin = this.#config.getCoin(pool.baseCoin);
-		const quoteCoin = this.#config.getCoin(pool.quoteCoin);
-		tx.moveCall({
-			target: `${this.#config.MARGIN_PACKAGE_ID}::pool_proxy::vote`,
-			arguments: [
-				tx.object(this.#config.MARGIN_REGISTRY_ID),
-				tx.object(marginManager.address),
-				tx.object(pool.address),
-				tx.pure.id(proposalId),
-			],
-			typeArguments: [baseCoin.type, quoteCoin.type],
-		});
-	};
-
-	/**
-	 * @description Claim a rebate from a pool
-	 * @param {string} marginManagerKey The key to identify the MarginManager
-	 * @returns A function that takes a Transaction object
-	 */
-	claimRebate = (marginManagerKey: string) => (tx: Transaction) => {
-		const marginManager = this.#config.getMarginManager(marginManagerKey);
-		const pool = this.#config.getPool(marginManager.poolKey);
-		const baseCoin = this.#config.getCoin(pool.baseCoin);
-		const quoteCoin = this.#config.getCoin(pool.quoteCoin);
-		tx.moveCall({
-			target: `${this.#config.MARGIN_PACKAGE_ID}::pool_proxy::claim_rebate`,
 			arguments: [
 				tx.object(this.#config.MARGIN_REGISTRY_ID),
 				tx.object(marginManager.address),

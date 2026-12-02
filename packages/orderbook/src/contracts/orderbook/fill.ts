@@ -27,6 +27,7 @@ export const Fill = new MoveStruct({
 		taker_fee: bcs.u64(),
 		taker_fee_is_myso: bcs.bool(),
 		taker_fee_asset: bcs.u8(),
+		maker_rebate: bcs.u64(),
 		maker_fee: bcs.u64(),
 		maker_fee_is_myso: bcs.bool(),
 		maker_fee_asset: bcs.u8(),
@@ -295,6 +296,25 @@ export function takerFeeIsMyso(options: TakerFeeIsMysoOptions) {
 			package: packageAddress,
 			module: 'fill',
 			function: 'taker_fee_is_myso',
+			arguments: normalizeMoveArguments(options.arguments, argumentsTypes, parameterNames),
+		});
+}
+export interface MakerRebateArguments {
+	self: RawTransactionArgument<string>;
+}
+export interface MakerRebateOptions {
+	package?: string;
+	arguments: MakerRebateArguments | [self: RawTransactionArgument<string>];
+}
+export function makerRebate(options: MakerRebateOptions) {
+	const packageAddress = options.package ?? '@orderbook/core';
+	const argumentsTypes = [null] satisfies (string | null)[];
+	const parameterNames = ['self'];
+	return (tx: Transaction) =>
+		tx.moveCall({
+			package: packageAddress,
+			module: 'fill',
+			function: 'maker_rebate',
 			arguments: normalizeMoveArguments(options.arguments, argumentsTypes, parameterNames),
 		});
 }
