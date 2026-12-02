@@ -8,6 +8,8 @@ packages:
   - 'packages/**'
   - '!**/dist/**'
   - '!**/.next/**'
+  # Unpacked copy of an old published tarball, not a workspace package.
+  - '!packages/mysocial-auth/package'
   - '!packages/myso/test/**'
   - '!packages/codegen/tests/move/**'
   - '!packages/create-dapp/templates/*/move/**'
