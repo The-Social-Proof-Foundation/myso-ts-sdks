@@ -33,10 +33,11 @@ export interface OrderbookDeployment {
 
 export const testnetPackageIds = {
 	ORDERBOOK_PACKAGE_ID: '0x0000000000000000000000000000000000000000000000000000000000000b0c',
-	REGISTRY_ID: '0xb3c4372aaba68f01892f22f94e184a76f17be23446d63010dfc55c44877db4f9',
+	// The orderbook Registry is a genesis system object.
+	REGISTRY_ID: '0x0000000000000000000000000000000000000000000000000000000000000010',
 	MYUSD_TREASURY_ID: '0x69fffdae0075f8f71f4fa793549c11079266910e8905169845af1f5d00e09dcb',
 	SOCIAL_PACKAGE_ID: '0x00000000000000000000000000000000000000000000000000000000000050c1',
-	ECOSYSTEM_TREASURY_ID: '0x0000000000000000000000000000000000000000000000000000000000000000',
+	ECOSYSTEM_TREASURY_ID: '0xf0498eb1100d73e1ef1cb8975aa82a6a2fd601ef38f30d719a58a04e0d12c802',
 	MARGIN_PACKAGE_ID: '0xd6a42f4df4db73d68cbeb52be66698d2fe6a9464f45ad113ca52b0c6ebd918b6',
 	MARGIN_REGISTRY_ID: '0x48d7640dfae2c6e9ceeada197a7a1643984b5a24c55a0c6c023dac77e0339f75',
 	LIQUIDATION_PACKAGE_ID: '0x8d69c3ef3ef580e5bf87b933ce28de19a5d0323588d1a44b9c60b4001741aa24',
@@ -73,13 +74,21 @@ export const testnetCoins: CoinMap = {
 		currencyId: '0xf256d3fb6a50eaa748d94335b34f2982fbc3b63ceec78cafaa29ebc9ebaf2bbc',
 		priceInfoObjectId: '0x1ebb295c789cc42b3b2a1606482cd1c7124076a0f5676718501fda8c7fd075a0',
 	},
+	// Decimals follow the token Move modules: myUSD 6, BTC/ETH 8.
 	MYUSD: {
-		address: `0x0410c7b5d90b8f702d0e2cc589d2230317536dc567dc05d4c119ae554be3d46a`,
-		type: `0x0410c7b5d90b8f702d0e2cc589d2230317536dc567dc05d4c119ae554be3d46a::myusd::MYUSD`,
-		scalar: 1000000000,
-		feed: '0x8cead549d0e770dea8fdf5e018a85d59585265cf8bff16ba83962fc7996dbb7f',
-		currencyId: '0x44f0959110bd9e5e91af0483364c42075ac19f173b28f708989f419ef3560576',
-		priceInfoObjectId: '0x9b2028bfc829127d2e5ead1691dc3002de9e9b8d8076b4915e5ecc7d9b99d63f',
+		address: `0x40a461482bd1c98098cb398172e1f8e414491f6752e2d464b7ef678b2d727703`,
+		type: `0x40a461482bd1c98098cb398172e1f8e414491f6752e2d464b7ef678b2d727703::myusd::MYUSD`,
+		scalar: 1000000,
+	},
+	BTC: {
+		address: `0x03a269c1acd1a1daa7c0e90f75cee1a8e7e13ef977e5db2bb6db86a96f197966`,
+		type: `0x03a269c1acd1a1daa7c0e90f75cee1a8e7e13ef977e5db2bb6db86a96f197966::btc::BTC`,
+		scalar: 100000000,
+	},
+	ETH: {
+		address: `0x508c1e0996513f43816085ac7379f7d0199191a62390bfa58ebe7cda6f82aa77`,
+		type: `0x508c1e0996513f43816085ac7379f7d0199191a62390bfa58ebe7cda6f82aa77::eth::ETH`,
+		scalar: 100000000,
 	},
 	DBUSDC: {
 		address: `0xf7152c05930480cd740d7311b5b8b45c6f488e3a53a11c3f74a6fac36a52e0d7`,
@@ -218,40 +227,20 @@ export const mainnetCoins: CoinMap = {
 };
 
 export const testnetPools: PoolMap = {
-	MYUSD_MYSO: {
-		address: `0x48c95963e9eac37a316b7ae04a0deb761bcdcc2b67912374d6036e7f0e9bae9f`,
-		baseCoin: 'MYUSD',
-		quoteCoin: 'MYSO',
-	},
-	MYSO_DBUSDC: {
-		address: `0x1c19362ca52b8ffd7a33cee805a67d40f31e6ba303753fd3a4cfdfacea7163a5`,
+	MYSO_MYUSD: {
+		address: `0x4aa725136b30e61b82108866c3d962823b025d35b2483b5df28878bc745fa1c9`,
 		baseCoin: 'MYSO',
-		quoteCoin: 'DBUSDC',
+		quoteCoin: 'MYUSD',
 	},
-	MYUSD_DBUSDC: {
-		address: `0xe86b991f8632217505fd859445f9803967ac84a9d4a1219065bf191fcb74b622`,
-		baseCoin: 'MYUSD',
-		quoteCoin: 'DBUSDC',
+	BTC_MYUSD: {
+		address: `0x2bf8ab7d01af0965ea03b84b401b3fd203c7d9d766e175a9bc7cd5c1fcc1e0a5`,
+		baseCoin: 'BTC',
+		quoteCoin: 'MYUSD',
 	},
-	DBUSDT_DBUSDC: {
-		address: `0x83970bb02e3636efdff8c141ab06af5e3c9a22e2f74d7f02a9c3430d0d10c1ca`,
-		baseCoin: 'DBUSDT',
-		quoteCoin: 'DBUSDC',
-	},
-	WAL_DBUSDC: {
-		address: `0xeb524b6aea0ec4b494878582e0b78924208339d360b62aec4a8ecd4031520dbb`,
-		baseCoin: 'WAL',
-		quoteCoin: 'DBUSDC',
-	},
-	WAL_MYSO: {
-		address: `0x8c1c1b186c4fddab1ebd53e0895a36c1d1b3b9a77cd34e607bef49a38af0150a`,
-		baseCoin: 'WAL',
-		quoteCoin: 'MYSO',
-	},
-	DBTC_DBUSDC: {
-		address: `0x0dce0aa771074eb83d1f4a29d48be8248d4d2190976a5241f66b43ec18fa34de`,
-		baseCoin: 'DBTC',
-		quoteCoin: 'DBUSDC',
+	ETH_MYUSD: {
+		address: `0xb6fc9c64fdedd28b9945783f963badc4955616808af614888c5395f59b6d73f3`,
+		baseCoin: 'ETH',
+		quoteCoin: 'MYUSD',
 	},
 };
 
