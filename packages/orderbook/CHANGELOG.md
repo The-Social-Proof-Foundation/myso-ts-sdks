@@ -1,10 +1,20 @@
 # @socialproof/orderbook
 
+## 0.1.2
+
+### Patch Changes
+
+- Point the testnet catalog at the current testnet: the orderbook Registry system object (`0x10`),
+  the live ecosystem treasury, the live myUSD type (6 decimals), BTC and ETH (8 decimals), and the
+  `MYSO_MYUSD`, `BTC_MYUSD` and `ETH_MYUSD` pools. The previous testnet pools, registry and myUSD
+  type no longer exist on chain.
+
 ## 0.1.1
 
 ### Patch Changes
 
-- Republish 0.1.0 with real dependency versions; 0.1.0 shipped `workspace:^` ranges that fail to install outside this repo.
+- Republish 0.1.0 with real dependency versions; 0.1.0 shipped `workspace:^` ranges that fail to
+  install outside this repo.
 
 ## 0.1.0
 
