@@ -1,11 +1,24 @@
 # @socialproof/mysocial-auth
 
+## 0.12.5
+
+### Patch Changes
+
+- Social accounts use an ML-DSA-65 phrase member: `createSocialAccount` and
+  `isSocialAccountPublicKey` require it, and `verifyMultiSigPhraseMember` verifies ML-DSA-65 (and
+  Ed25519) member signatures (`verifyMultiSigEd25519Member` is deprecated). `SocialAccountSigner`
+  takes `requirePq` to stop falling back to the zkLogin member once the network requires
+  post-quantum authorization. New helpers: `isPqReady`, `getRequirePqAuthorization`,
+  `addPostQuantumAlias` and `enableAddressAliases`.
+
 ## 0.12.4
 
 ### Patch Changes
 
-- Redirect callback promotes JWT-shaped `code` query param to `id_token` when hash fragment is missing (iOS Safari).
-- Shared `resolveOAuthSubForSession` prefers provider `id_token.sub` over session JWT composite `sub`.
+- Redirect callback promotes JWT-shaped `code` query param to `id_token` when hash fragment is
+  missing (iOS Safari).
+- Shared `resolveOAuthSubForSession` prefers provider `id_token.sub` over session JWT composite
+  `sub`.
 - Popup flow uses the same sub resolution when building sessions.
 
 ## 0.12.3
@@ -18,7 +31,8 @@
 
 ### Patch Changes
 
-- Restored `src/auth.ts` core module (was misplaced in ledgerjs-hw-app-myso); package builds correctly again.
+- Restored `src/auth.ts` core module (was misplaced in ledgerjs-hw-app-myso); package builds
+  correctly again.
 - `@socialproof/utils` dependency uses `^0.0.2` for npm consumers.
 
 ## 0.12.1

@@ -1,5 +1,18 @@
 # @socialproof/enoki
 
+## 1.0.0
+
+### Patch Changes
+
+- Updated dependencies
+- Updated dependencies
+- Updated dependencies
+- Updated dependencies
+- Updated dependencies
+  - @socialproof/myso@0.1.0
+  - @socialproof/signers@1.0.0
+  - @socialproof/wallet-standard@0.0.2
+
 ## 0.0.4
 
 ### Patch Changes

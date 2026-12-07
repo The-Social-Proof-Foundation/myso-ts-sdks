@@ -1,5 +1,11 @@
 # @socialproof/dapp-kit-react
 
+## 0.0.5
+
+### Patch Changes
+
+- @socialproof/dapp-kit-core@1.0.0
+
 ## 0.0.4
 
 ### Patch Changes

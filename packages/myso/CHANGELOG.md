@@ -1,5 +1,32 @@
 # @socialproof/myso.js
 
+## 0.1.0
+
+### Minor Changes
+
+- Add mnemonic derivation for ML-DSA-65: `MLDSA65Keypair.deriveKeypair` and `deriveKeypairFromSeed`
+  derive keys at `m/94'/6976'/0'/0'/0'` with SLIP-0010 (hardened only, `ML-DSA-65 seed` master key),
+  matching `myso keytool`.
+
+  Ed25519 and ML-DSA-65 share one SLIP-0010 implementation. Derivation paths for both now reject
+  indices of 2^31 and above and non-canonical index spellings, which would otherwise wrap onto
+  another account, and seeds outside the SLIP-0010 range of 16 to 64 bytes.
+
+- Add ML-DSA-65 (FIPS 204) support: `MLDSA65Keypair` and `MLDSA65PublicKey` under
+  `@socialproof/myso/keypairs/mldsa65`, signature scheme flag `0x07`, and ML-DSA-65 members in
+  multisig and the verify helpers.
+- Social accounts use an ML-DSA-65 phrase member: `createSocialAccount` and
+  `isSocialAccountPublicKey` require it, and `verifyMultiSigPhraseMember` verifies ML-DSA-65 (and
+  Ed25519) member signatures (`verifyMultiSigEd25519Member` is deprecated). `SocialAccountSigner`
+  takes `requirePq` to stop falling back to the zkLogin member once the network requires
+  post-quantum authorization. New helpers: `isPqReady`, `getRequirePqAuthorization`,
+  `addPostQuantumAlias` and `enableAddressAliases`.
+
+### Patch Changes
+
+- Document that an ML-DSA-65 key used for MySo must not sign for other protocols.
+- Pin `@noble/post-quantum` to exactly 0.7.1, so ML-DSA-65 signing only changes with an SDK release.
+
 ## 0.0.4
 
 ### Patch Changes

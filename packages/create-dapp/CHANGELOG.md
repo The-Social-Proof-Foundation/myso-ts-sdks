@@ -1,5 +1,18 @@
 # @socialproof/create-dapp
 
+## 0.0.5
+
+### Patch Changes
+
+- Updated dependencies
+- Updated dependencies
+- Updated dependencies
+- Updated dependencies
+- Updated dependencies
+  - @socialproof/myso@0.1.0
+  - @socialproof/codegen@0.0.5
+  - @socialproof/dapp-kit-react@0.0.5
+
 ## 0.0.4
 
 ### Patch Changes
