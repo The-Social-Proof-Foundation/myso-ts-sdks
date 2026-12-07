@@ -12,6 +12,7 @@ The MySo TypeScript SDK supports three signing schemes:
 | Ed25519         | `Ed25519Keypair`   | `@socialproof/myso/keypairs/ed25519`   |
 | ECDSA Secp256k1 | `Secp256k1Keypair` | `@socialproof/myso/keypairs/secp256k1` |
 | ECDSA Secp256r1 | `Secp256r1Keypair` | `@socialproof/myso/keypairs/secp256r1` |
+| ML-DSA-65       | `MLDSA65Keypair`   | `@socialproof/myso/keypairs/mldsa65`   |
 
 For information on these schemes, see the
 [Signatures](https://docs.mysocial.network/concepts/cryptography/transaction-auth/signatures) topic.
@@ -23,6 +24,25 @@ example, to use the Ed25519 scheme, import the `Ed25519Keypair` class from
 ```typescript
 import { Ed25519Keypair } from '@socialproof/myso/keypairs/ed25519';
 ```
+
+ML-DSA-65 is the post-quantum scheme from FIPS 204. Its secret key is a 32-byte seed, so it imports
+and exports like the other schemes, but its public keys (1952 bytes) and signatures (3309 bytes) are
+much larger, and every signature is randomized. Mnemonic derivation uses purpose `94'`, so the
+default path is `m/94'/6976'/0'/0'/0'`, hardened at every level like Ed25519. The scheme is only
+accepted by networks where it has been enabled.
+
+```typescript
+import { MLDSA65Keypair } from '@socialproof/myso/keypairs/mldsa65';
+
+const keypair = MLDSA65Keypair.generate();
+const restored = MLDSA65Keypair.fromSecretKey(keypair.getSecretKey());
+const derived = MLDSA65Keypair.deriveKeypair(mnemonic);
+```
+
+Do not use an ML-DSA-65 key that controls a MySo address to sign for another protocol. MySo signs with
+an empty FIPS 204 context string, so a signature the key makes elsewhere could be valid on MySo.
+
+## Creating a key pair
 
 To create a random key pair (which identifies a MySo address), instantiate a new `Keypair` class. To
 reference a key pair from an existing secret key, pass the secret to the `fromSecretKey` function.

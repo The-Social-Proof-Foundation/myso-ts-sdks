@@ -5,20 +5,26 @@ import { fromBase64, toHex } from '@socialproof/bcs';
 import { describe, expect, it } from 'vitest';
 
 import { Ed25519Keypair } from '../../../src/keypairs/ed25519/index.js';
+import { MLDSA65Keypair } from '../../../src/keypairs/mldsa65/index.js';
 import {
+	addPostQuantumAlias,
 	createSocialAccount,
+	getRequirePqAuthorization,
+	isPqReady,
 	isSocialAccountPublicKey,
 	MultiSigPublicKey,
 	parseMultiSigSignature,
 	SocialAccountSigner,
-	verifyMultiSigEd25519Member,
+	verifyMultiSigPhraseMember,
 } from '../../../src/multisig/index.js';
+import type { ProtocolConfigReader } from '../../../src/multisig/index.js';
+import type { PublicKey } from '../../../src/cryptography/publickey.js';
 import { verifyPersonalMessageSignature } from '../../../src/verify/index.js';
 import { parseZkLoginSignature } from '../../../src/zklogin/index.js';
 import { toZkLoginPublicIdentifier } from '../../../src/zklogin/publickey.js';
 import vectors from './social-account-vectors.json' with { type: 'json' };
 
-const phrase = Ed25519Keypair.deriveKeypair(vectors.phrase.mnemonic, vectors.phrase.derivationPath);
+const phrase = MLDSA65Keypair.deriveKeypair(vectors.phrase.mnemonic, vectors.phrase.derivationPath);
 
 // Upstream Twitch zkLogin signature, reused for its inputs; the proof is not checked here.
 const TWITCH_ZKLOGIN_SIG =
@@ -62,11 +68,17 @@ describe('social account', () => {
 		expect(isSocialAccountPublicKey(swapped)).toBe(false);
 	});
 
-	it('refuses a non-Ed25519 phrase member', () => {
+	it('refuses a phrase member that is not ML-DSA-65', () => {
 		const zk = toZkLoginPublicIdentifier(1n, TWITCH_ISS, { legacyAddress: false });
 		expect(() =>
 			createSocialAccount({ zkIdentity: { iss: TWITCH_ISS, addressSeed: 1n }, phrasePublicKey: zk }),
 		).toThrow();
+		expect(() =>
+			createSocialAccount({
+				zkIdentity: { iss: TWITCH_ISS, addressSeed: 1n },
+				phrasePublicKey: new Ed25519Keypair().getPublicKey(),
+			}),
+		).toThrow('ML-DSA-65');
 	});
 
 	it('signs a personal message with the phrase member', async () => {
@@ -86,10 +98,10 @@ describe('social account', () => {
 
 		const parsed = parseMultiSigSignature(signature);
 		expect(parsed.address).toEqual(account.address);
-		expect(parsed.signers.map((s) => [s.index, s.scheme])).toEqual([[1, 'ED25519']]);
+		expect(parsed.signers.map((s) => [s.index, s.scheme])).toEqual([[1, 'MLDSA65']]);
 
 		expect(
-			await verifyMultiSigEd25519Member({
+			await verifyMultiSigPhraseMember({
 				message,
 				signature,
 				address: account.address,
@@ -97,7 +109,7 @@ describe('social account', () => {
 			}),
 		).toBe(true);
 		expect(
-			await verifyMultiSigEd25519Member({
+			await verifyMultiSigPhraseMember({
 				message,
 				signature,
 				address: phrase.toMySoAddress(),
@@ -105,7 +117,7 @@ describe('social account', () => {
 			}),
 		).toBe(false);
 		expect(
-			await verifyMultiSigEd25519Member({
+			await verifyMultiSigPhraseMember({
 				message: new TextEncoder().encode('other'),
 				signature,
 				address: account.address,
@@ -134,7 +146,7 @@ describe('social account', () => {
 
 		// A zkLogin member can't be checked locally; clients send it to GraphQL verifySignature.
 		expect(
-			await verifyMultiSigEd25519Member({
+			await verifyMultiSigPhraseMember({
 				message,
 				signature,
 				address: account.address,
@@ -149,7 +161,74 @@ describe('social account', () => {
 			phrasePublicKey: phrase.getPublicKey(),
 		});
 		expect(
-			() => new SocialAccountSigner({ account: account.publicKey, phrase: new Ed25519Keypair() }),
+			() => new SocialAccountSigner({ account: account.publicKey, phrase: MLDSA65Keypair.generate() }),
 		).toThrow('Phrase key is not a member of this account');
+	});
+
+	it('never falls back to zkLogin when post-quantum authorization is required', async () => {
+		const { inputs, maxEpoch } = parseZkLoginSignature(fromBase64(TWITCH_ZKLOGIN_SIG).slice(1));
+		const account = createSocialAccount({
+			zkIdentity: { iss: TWITCH_ISS, addressSeed: TWITCH_SEED },
+			phrasePublicKey: phrase.getPublicKey(),
+		});
+		const zkLogin = { ephemeral: new Ed25519Keypair(), inputs, maxEpoch };
+		const message = new TextEncoder().encode('hello');
+
+		const locked = new SocialAccountSigner({ account: account.publicKey, zkLogin, requirePq: true });
+		expect(locked.signingMember).toBeNull();
+		await expect(locked.signPersonalMessage(message)).rejects.toThrow('unlock the account phrase key');
+
+		const unlocked = new SocialAccountSigner({
+			account: account.publicKey,
+			phrase,
+			zkLogin,
+			requirePq: true,
+		});
+		expect(unlocked.signingMember).toEqual('phrase');
+		const { signature } = await unlocked.signPersonalMessage(message);
+		expect(parseMultiSigSignature(signature).signers.map((s) => s.scheme)).toEqual(['MLDSA65']);
+	});
+
+	it('isPqReady requires ML-DSA-65 weight to reach the threshold', () => {
+		const mldsa = MLDSA65Keypair.generate().getPublicKey();
+		const ed = new Ed25519Keypair().getPublicKey();
+		const zk = toZkLoginPublicIdentifier(1n, TWITCH_ISS, { legacyAddress: false });
+		const committee = (threshold: number, keys: PublicKey[] = [mldsa, ed]) =>
+			MultiSigPublicKey.fromPublicKeys({
+				threshold,
+				publicKeys: keys.map((publicKey) => ({ publicKey, weight: 1 })),
+			});
+
+		expect(isPqReady(mldsa)).toBe(true);
+		expect(isPqReady(ed)).toBe(false);
+		// The social-account shape is ready; a 2-of-2 hybrid is not, though it has a PQ member.
+		expect(isPqReady(committee(1, [zk, mldsa]))).toBe(true);
+		expect(isPqReady(committee(1))).toBe(true);
+		expect(isPqReady(committee(2))).toBe(false);
+		expect(isPqReady(committee(1, [ed, zk]))).toBe(false);
+	});
+
+	it('addPostQuantumAlias refuses a committee that is not PQ-ready', () => {
+		const aliasesObjectId = '0x' + '11'.repeat(32);
+		const ed = new Ed25519Keypair().getPublicKey();
+		expect(() => addPostQuantumAlias({ aliasesObjectId, postQuantumKey: ed })).toThrow(
+			'not post-quantum ready',
+		);
+		const tx = addPostQuantumAlias({ aliasesObjectId, postQuantumKey: phrase.getPublicKey() });
+		const [call] = tx.getData().commands;
+		expect(call.MoveCall?.module).toEqual('address_alias');
+		expect(call.MoveCall?.function).toEqual('add');
+	});
+
+	it('reads require_pq_authorization from the protocol config', async () => {
+		const client = (flag?: boolean): ProtocolConfigReader => ({
+			getProtocolConfig: async () => ({
+				featureFlags:
+					flag === undefined ? {} : ({ require_pq_authorization: flag } as Record<string, boolean>),
+			}),
+		});
+		expect(await getRequirePqAuthorization(client(true))).toBe(true);
+		expect(await getRequirePqAuthorization(client(false))).toBe(false);
+		expect(await getRequirePqAuthorization(client())).toBe(false);
 	});
 });

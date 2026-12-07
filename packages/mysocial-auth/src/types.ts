@@ -37,7 +37,7 @@ export interface Session {
 	salt?: string;
 	/** The account address (social multisig or phrase account). Absent until the account exists. */
 	accountAddress?: string;
-	/** `social` (Google/Apple multisig) or `phrase` (plain Ed25519 phrase account). */
+	/** `social` (Google/Apple multisig) or `phrase` (plain ML-DSA-65 phrase account). */
 	accountKind?: AccountKind;
 	/**
 	 * Signed in with Google/Apple but no account exists yet: the app generates the phrase on its

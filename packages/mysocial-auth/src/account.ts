@@ -3,12 +3,13 @@
 
 /**
  * Salt-service account API. One account per person, one address:
- * - Google/Apple: the 1-of-2 multisig {zkLogin member, phrase Ed25519 member}, built with
+ * - Google/Apple: the 1-of-2 multisig {zkLogin member, phrase ML-DSA-65 member}, built with
  *   `createSocialAccount` from `@socialproof/myso/multisig` and registered here.
- * - Phrase account: the phrase key's own Ed25519 address.
+ * - Phrase account: the phrase key's own ML-DSA-65 address.
  *
- * Signatures are Ed25519 SimpleSignatures (base64 `00 || sig || pk`) by the phrase key over the
- * UTF-8 message, as `/auth/wallet/callback` already expects.
+ * Signatures are SimpleSignatures by the phrase key over the UTF-8 message (base64
+ * `flag || sig || pk`; ML-DSA-65 is `07 || sig || pk`, 5,262 bytes), as
+ * `/auth/wallet/callback` already expects.
  */
 
 import type { AccountKind } from './types.js';
@@ -16,7 +17,7 @@ import type { AccountKind } from './types.js';
 export interface AccountMembers {
 	/** Social accounts only; always member 0. */
 	zkLogin?: { iss: string; addressSeed: string };
-	/** Hex Ed25519 key; member 1 of a social account. */
+	/** Hex ML-DSA-65 public key (1,952 bytes); member 1 of a social account. */
 	phrasePublicKey: string;
 }
 

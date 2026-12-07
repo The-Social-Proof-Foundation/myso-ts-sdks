@@ -9,6 +9,7 @@ export {
 	isSocialAccountPublicKey,
 	parseMultiSigSignature,
 	verifyMultiSigEd25519Member,
+	verifyMultiSigPhraseMember,
 	SocialAccountSigner,
 	SOCIAL_ACCOUNT_PHRASE_INDEX,
 	SOCIAL_ACCOUNT_ZKLOGIN_INDEX,
@@ -17,3 +18,11 @@ export {
 	type SocialAccountZkIdentity,
 	type SocialAccountZkLoginMember,
 } from './social-account.js';
+export {
+	addPostQuantumAlias,
+	enableAddressAliases,
+	getRequirePqAuthorization,
+	isPqReady,
+	MYSO_ADDRESS_ALIAS_STATE_OBJECT_ID,
+	type ProtocolConfigReader,
+} from './pq.js';
